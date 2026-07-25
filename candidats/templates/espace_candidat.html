@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mon espace candidat{% endblock %}
+
+{% block content %}
+<div class="app-candidate-portal">
+    <aside class="app-candidate-portal__sidebar" aria-label="Navigation de l'espace candidat">
+        <a class="app-candidate-portal__brand" href="{% url 'espace_candidat' %}">
+            <span><i class="bi bi-church" aria-hidden="true"></i></span>
+            <strong>Gestion des<br>Lecteurs</strong>
+            <small>Cathédrale Notre-Dame<br>du Congo</small>
+        </a>
+
+        <div class="app-candidate-portal__identity">
+            {% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}
+            <div><strong>{{ candidat }}</strong><span>Candidat</span><small><i class="bi bi-circle-fill" aria-hidden="true"></i> Compte actif</small></div>
+        </div>
+
+        <nav class="app-candidate-portal__nav" aria-label="Menu candidat">
+            <a class="app-candidate-portal__nav-link app-candidate-portal__nav-link--active" href="{% url 'espace_candidat' %}"><i class="bi bi-house-door-fill" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="app-candidate-portal__nav-link" href="#etapes"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Statut de ma candidature</a>
+            <a class="app-candidate-portal__nav-link" href="#formation"><i class="bi bi-book" aria-hidden="true"></i> Programme de formation</a>
+            <a class="app-candidate-portal__nav-link" href="{% url 'dossier_candidat' %}"><i class="bi bi-folder2-open" aria-hidden="true"></i> Documents demandés</a>
+            <a class="app-candidate-portal__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-envelope" aria-hidden="true"></i> Messages & notifications{% if notifications_non_lues %}<span>{{ notifications_non_lues }}</span>{% endif %}</a>
+            <a class="app-candidate-portal__nav-link" href="{% url 'profil_candidat' %}"><i class="bi bi-person" aria-hidden="true"></i> Mon profil</a>
+        </nav>
+
+        <div class="app-candidate-portal__sidebar-footer"><i class="bi bi-quote" aria-hidden="true"></i><p>« Que votre parole, Seigneur, éclaire nos cœurs. »</p><small>Ps 119,105</small></div>
+        <form class="app-candidate-portal__logout" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Déconnexion</button></form>
+    </aside>
+
+    <main class="app-candidate-portal__main">
+        <header class="app-candidate-portal__topbar">
+            <div><p class="app-candidate-portal__eyebrow">Mon espace personnel</p><h1>Bienvenue, {{ candidat.prenom }} 👋</h1><p>Espace personnel du candidat au lectorat.</p></div>
+            <div class="app-candidate-portal__top-meta">
+                <div class="app-candidate-portal__top-status app-candidate-portal__top-status--{{ candidat.statut|lower }}"><small>Statut actuel</small><strong>{{ candidat.get_statut_display }}</strong></div>
+                <time datetime="{% now 'Y-m-d' %}"><i class="bi bi-calendar3" aria-hidden="true"></i> {% now "d/m/Y" %}</time>
+                <a href="{% url 'profil_candidat' %}" aria-label="Ouvrir mon profil">{% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="">{% else %}<i class="bi bi-person-circle" aria-hidden="true"></i>{% endif %}</a>
+            </div>
+        </header>
+
+        <section class="app-candidate-portal__content">
+            <section class="app-candidate-portal__cards" aria-label="Résumé du dossier">
+                <article class="app-candidate-portal__card app-candidate-portal__card--status"><span><i class="bi bi-person-vcard-fill" aria-hidden="true"></i></span><div><small>Statut de ma candidature</small><strong>{{ candidat.get_statut_display }}</strong><p>Votre dossier est suivi par la Commission des Lecteurs.</p><a href="#etapes">Voir les détails <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article>
+                <article class="app-candidate-portal__card app-candidate-portal__card--training"><span><i class="bi bi-mortarboard-fill" aria-hidden="true"></i></span><div><small>Prochaine formation</small><strong>{% if prochaine_formation %}{{ prochaine_formation.get_etat_display }}{% else %}Non programmée{% endif %}</strong><p>{% if prochaine_formation %}{{ prochaine_formation.date_debut|date:"d/m/Y" }} · {{ prochaine_formation.salle }}{% else %}Vous serez informé dès qu’une séance sera planifiée.{% endif %}</p><a href="#formation">Voir le programme <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article>
+                <article class="app-candidate-portal__card app-candidate-portal__card--documents"><span><i class="bi bi-folder-fill" aria-hidden="true"></i></span><div><small>Documents à compléter</small><strong>{{ documents_manquants }} document{{ documents_manquants|pluralize }}</strong><p>Complétez uniquement les pièces prévues dans votre dossier.</p><a href="{% url 'dossier_candidat' %}">Voir les documents <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article>
+                <article class="app-candidate-portal__card app-candidate-portal__card--messages"><span><i class="bi bi-envelope-fill" aria-hidden="true"></i></span><div><small>Messages non lus</small><strong>{{ notifications_non_lues }} message{{ notifications_non_lues|pluralize }}</strong><p>Consultez les informations du secrétariat.</p><a href="{% url 'liste_notifications' %}">Voir les messages <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article>
+            </section>
+
+            <section class="app-candidate-portal__grid">
+                <article id="etapes" class="app-candidate-portal__panel app-candidate-portal__panel--steps">
+                    <h2><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Mes étapes de candidature</h2>
+                    <ol class="app-candidate-portal__timeline">
+                        <li class="is-complete"><span><i class="bi bi-check-lg" aria-hidden="true"></i></span><div><strong>1. Candidature déposée</strong><small>Le {{ candidat.date_inscription|date:"d/m/Y" }}</small></div><em>Terminée</em></li>
+                        <li class="{% if etape_actuelle >= 3 %}is-complete{% elif etape_actuelle >= 2 %}is-current{% endif %}"><span>{% if etape_actuelle >= 3 %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% else %}2{% endif %}</span><div><strong>2. Étude du dossier</strong><small>{% if etape_actuelle >= 3 %}Étape terminée{% else %}En cours{% endif %}</small></div><em>{% if etape_actuelle >= 3 %}Terminée{% else %}En cours{% endif %}</em></li>
+                        <li class="{% if etape_actuelle >= 4 %}is-complete{% elif etape_actuelle >= 3 %}is-current{% endif %}"><span>{% if etape_actuelle >= 4 %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% else %}3{% endif %}</span><div><strong>3. Validation pour formation</strong><small>{% if etape_actuelle >= 4 %}Étape terminée{% else %}À venir{% endif %}</small></div><em>{% if etape_actuelle >= 4 %}Terminée{% else %}À venir{% endif %}</em></li>
+                        <li class="{% if etape_actuelle >= 5 %}is-complete{% elif etape_actuelle >= 4 %}is-current{% endif %}"><span>{% if etape_actuelle >= 5 %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% else %}4{% endif %}</span><div><strong>4. Formation</strong><small>{% if etape_actuelle >= 5 %}Étape terminée{% else %}À venir{% endif %}</small></div><em>{% if etape_actuelle >= 5 %}Terminée{% else %}À venir{% endif %}</em></li>
+                        <li class="{% if etape_actuelle >= 6 %}is-complete{% elif etape_actuelle >= 5 %}is-current{% endif %}"><span>{% if etape_actuelle >= 6 %}<i class="bi bi-check-lg" aria-hidden="true"></i>{% else %}5{% endif %}</span><div><strong>5. Évaluation</strong><small>{% if etape_actuelle >= 6 %}Étape terminée{% else %}À venir{% endif %}</small></div><em>{% if etape_actuelle >= 6 %}Terminée{% else %}À venir{% endif %}</em></li>
+                        <li><span>6</span><div><strong>6. Validation finale · Lecteur</strong><small>À venir</small></div><em>À venir</em></li>
+                    </ol>
+                    <p class="app-candidate-portal__notice"><i class="bi bi-info-circle" aria-hidden="true"></i> Vous serez informé à chaque avancée de votre dossier.</p>
+                </article>
+
+                <article class="app-candidate-portal__panel app-candidate-portal__panel--personal"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-person" aria-hidden="true"></i> Informations personnelles</h2><a href="{% url 'profil_candidat' %}">Modifier <i class="bi bi-pencil-square" aria-hidden="true"></i></a></div><dl class="app-candidate-portal__details"><dt>Nom complet</dt><dd>{{ candidat }}</dd><dt>Date de naissance</dt><dd>{{ candidat.date_naissance|date:"d/m/Y" }}</dd><dt>Sexe</dt><dd>{{ candidat.get_sexe_display }}</dd><dt>Téléphone</dt><dd>{{ candidat.telephone }}</dd><dt>Adresse</dt><dd>{{ candidat.adresse }}</dd><dt>E-mail</dt><dd>{{ candidat.email|default:"—" }}</dd><dt>Dossier déposé</dt><dd>{{ candidat.date_inscription|date:"d/m/Y" }}</dd></dl><a class="app-candidate-portal__outline-action" href="{% url 'profil_candidat' %}"><i class="bi bi-person-gear" aria-hidden="true"></i> Mettre à jour mes informations</a></article>
+
+                <article class="app-candidate-portal__panel app-candidate-portal__panel--documents"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-folder2-open" aria-hidden="true"></i> Documents demandés</h2><a href="{% url 'dossier_candidat' %}">Voir tout <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><ul class="app-candidate-portal__documents">{% for document in documents %}<li><span><i class="bi {% if document.fichier %}bi-file-earmark-check{% else %}bi-file-earmark-x{% endif %}" aria-hidden="true"></i></span><div><strong>{{ document.libelle }}</strong><small>{% if document.fichier %}Document déposé{% else %}Document manquant{% endif %}</small></div><b class="{% if document.fichier %}is-received{% else %}is-missing{% endif %}">{% if document.fichier %}Reçu{% else %}Manquant{% endif %}</b>{% if document.fichier %}<a href="{{ document.fichier.url }}" target="_blank" rel="noopener" aria-label="Ouvrir {{ document.libelle }}"><i class="bi bi-download" aria-hidden="true"></i></a>{% endif %}</li>{% endfor %}</ul>{% if documents_manquants %}<p class="app-candidate-portal__document-alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Veuillez compléter les documents manquants.</p>{% endif %}</article>
+
+                <article id="formation" class="app-candidate-portal__panel app-candidate-portal__panel--training-program"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-book" aria-hidden="true"></i> Programme de formation</h2><span>{% if formations %}{{ formations|length }} séance{{ formations|length|pluralize }}{% else %}À venir{% endif %}</span></div>{% for formation in formations %}<div class="app-candidate-portal__training-item"><span><i class="bi bi-calendar-event" aria-hidden="true"></i></span><div><strong>{{ formation.theme }}</strong><small>{{ formation.date_debut|date:"d/m/Y" }} · {{ formation.heure_debut|time:"H:i" }}{% if formation.salle %} · {{ formation.salle }}{% endif %}</small></div><b>{{ formation.get_etat_display }}</b></div>{% empty %}<div class="app-candidate-portal__training-empty"><i class="bi bi-calendar2-week" aria-hidden="true"></i><p>Votre candidature n’est pas encore programmée pour la formation. Vous serez informé dès qu’une séance sera fixée.</p></div>{% endfor %}</article>
+
+                <article class="app-candidate-portal__panel app-candidate-portal__panel--messages"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-envelope" aria-hidden="true"></i> Messages récents</h2><a href="{% url 'liste_notifications' %}">Voir tous <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>{% for notification in notifications %}<div class="app-candidate-portal__message"><i class="bi bi-envelope" aria-hidden="true"></i><div><strong>{{ notification.titre }}</strong><p>{{ notification.message|truncatechars:110 }}</p></div><time datetime="{{ notification.date_notification|date:'c' }}">{{ notification.date_notification|date:"d/m/Y" }}<small>{{ notification.date_notification|date:"H:i" }}</small></time></div>{% empty %}<p class="app-candidate-portal__empty">Aucun message pour le moment.</p>{% endfor %}</article>
+
+                <article class="app-candidate-portal__panel app-candidate-portal__panel--next"><h2><i class="bi bi-signpost-split" aria-hidden="true"></i> Prochaines étapes</h2><ul><li><i class="bi bi-clipboard-check" aria-hidden="true"></i> Étude de votre dossier</li><li><i class="bi bi-check2-circle" aria-hidden="true"></i> Validation pour la formation</li><li><i class="bi bi-mortarboard" aria-hidden="true"></i> Participation à la formation</li><li><i class="bi bi-award" aria-hidden="true"></i> Validation finale et intégration</li></ul><p><i class="bi bi-info-circle" aria-hidden="true"></i> Restez connecté pour suivre l’évolution de votre candidature.</p></article>
+            </section>
+        </section>
+        <footer class="app-candidate-portal__page-footer">© {% now "Y" %} Cathédrale Notre-Dame du Congo · Système de Gestion des Lecteurs</footer>
+    </main>
+</div>
+{% endblock %}

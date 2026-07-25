@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Rapports financiers{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5 app-financial-reports">
+    <header class="app-financial-reports__hero d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <p class="app-financial-reports__eyebrow"><i class="bi bi-wallet2" aria-hidden="true"></i> Trésorerie</p>
+            <h1 class="h3 mb-1">Rapports financiers</h1>
+            <p class="text-muted mb-0">Exportez soit le détail des cotisations, soit un état global de la trésorerie.</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+    </header>
+
+    <section class="row g-4">
+        <div class="col-12 col-lg-8">
+            <form class="card border-0 shadow-sm app-financial-reports__card" method="get">
+                <div class="card-body p-4">
+                    <div class="app-financial-reports__section-heading"><span aria-hidden="true"><i class="bi bi-receipt"></i></span><div><h2 class="h5 mb-1">Rapport des cotisations</h2><p>Choisissez les informations à inclure avant l’export.</p></div></div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6"><label class="form-label" for="type">Type de rapport</label><select class="form-select" name="type" id="type"><option value="mensuel">Rapport mensuel</option><option value="annuel">Rapport annuel</option><option value="retards">Cotisations en retard</option><option value="devise">Rapport par devise</option><option value="lecteur">Rapport par lecteur</option></select></div>
+                        <div class="col-12 col-md-6"><label class="form-label" for="devise">Devise <span class="text-muted">(pour « par devise »)</span></label><select class="form-select" name="devise" id="devise">{% for valeur, libelle in devises %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}</select></div>
+                        <div class="col-12"><label class="form-label" for="lecteur">Lecteur <span class="text-muted">(pour « par lecteur »)</span></label><select class="form-select" name="lecteur" id="lecteur"><option value="">Tous les lecteurs</option>{% for lecteur_id, nom, post_nom, prenom in lecteurs %}<option value="{{ lecteur_id }}">{{ nom }} {{ post_nom }} {{ prenom }}</option>{% endfor %}</select></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4 app-financial-reports__exports"><button class="btn btn-danger" type="submit" formaction="{% url 'rapport_financier_pdf' %}"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Télécharger le PDF</button><button class="btn btn-success" type="submit" formaction="{% url 'rapport_financier_excel' %}"><i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i> Télécharger Excel</button></div>
+                </div>
+            </form>
+        </div>
+        <div class="col-12 col-lg-4"><aside class="card border-0 shadow-sm h-100 app-financial-reports__card app-financial-reports__help"><div class="card-body p-4"><span class="app-financial-reports__help-icon" aria-hidden="true"><i class="bi bi-info-circle"></i></span><h2 class="h5">Contenu des rapports</h2><ul class="text-muted small mb-0 ps-3"><li class="mb-2">Lecteur et période de cotisation</li><li class="mb-2">Montant prévu, montant payé et reste éventuel</li><li class="mb-2">Devise et statut de paiement</li><li>Données actuelles au moment du téléchargement</li></ul></div></aside></div>
+    </section>
+    <section class="card border-0 shadow-sm mt-4 app-financial-reports__card"><div class="card-body p-4"><div class="app-financial-reports__section-heading"><span class="app-financial-reports__section-heading-icon--gold" aria-hidden="true"><i class="bi bi-bar-chart-line"></i></span><div><h2 class="h5 mb-1">État de trésorerie</h2><p>Synthèse des cotisations encaissées, autres recettes, dépenses et solde, séparée en CDF et USD.</p></div></div><form method="get" class="row g-3 align-items-end"><div class="col-12 col-md-4"><label class="form-label" for="annee">Année</label><select class="form-select" id="annee" name="annee">{% for valeur in annees %}<option value="{{ valeur }}" {% if valeur == annee_actuelle %}selected{% endif %}>{{ valeur }}</option>{% endfor %}</select></div><div class="col-12 col-md-4"><label class="form-label" for="mois">Mois <span class="text-muted">(facultatif)</span></label><select class="form-select" id="mois" name="mois"><option value="">Toute l’année</option>{% for valeur, libelle in mois %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}</select></div><div class="col-12 col-md-4"><label class="form-label" for="devise_tresorerie">Devise <span class="text-muted">(facultatif)</span></label><select class="form-select" id="devise_tresorerie" name="devise"><option value="">CDF et USD séparés</option>{% for valeur, libelle in devises %}<option value="{{ valeur }}">{{ valeur }}</option>{% endfor %}</select></div><div class="col-12 d-flex flex-wrap gap-2 app-financial-reports__exports"><button class="btn btn-danger" type="submit" formaction="{% url 'rapport_tresorerie_pdf' %}"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> État PDF</button><button class="btn btn-success" type="submit" formaction="{% url 'rapport_tresorerie_excel' %}"><i class="bi bi-file-earmark-spreadsheet me-1" aria-hidden="true"></i> État Excel</button></div></form></div></section>
+</main>
+{% endblock %}

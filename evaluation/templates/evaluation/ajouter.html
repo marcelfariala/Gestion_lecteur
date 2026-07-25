@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ajouter une évaluation{% endblock %}
+
+{% block content %}
+<div class="app-dashboard" data-dashboard-shell>
+    <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
+        <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
+            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <strong>Gestion des Lecteurs</strong>
+            <small>Cathédrale Notre-Dame du Congo</small>
+        </a>
+        {% include 'evaluation/partials/navigation.html' %}
+    </aside>
+    <button class="app-dashboard__backdrop" type="button" aria-label="Fermer le menu" data-dashboard-menu-close></button>
+
+    <div class="app-dashboard__main">
+        <header class="app-dashboard__topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="app-dashboard__menu-button" type="button" aria-label="Ouvrir le menu" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
+                <p class="app-dashboard__page-title"><i class="bi bi-clipboard-data me-2" aria-hidden="true"></i>Ajouter une évaluation</p>
+            </div>
+            <div class="app-dashboard__profile">
+                {% if request.user.photo %}
+                    <img class="app-dashboard__avatar-image" src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.username }}">
+                {% else %}
+                    <img class="app-dashboard__avatar-image" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
+                {% endif %}
+                <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span></div>
+            </div>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-candidate-form app-evaluation-form">
+                <header class="app-candidate-form__heading">
+                    <p class="app-evaluation-form__eyebrow"><i class="bi bi-award" aria-hidden="true"></i> Suivi pédagogique</p>
+                    <h1>Ajouter une évaluation</h1>
+                    <p class="app-candidate-form__breadcrumb">Accueil <span class="mx-1">›</span> <a href="{% url 'liste_evaluations' %}" class="text-decoration-none">Évaluations</a> <span class="mx-1">›</span> <strong>Ajouter</strong></p>
+                </header>
+
+                <form method="post" class="app-candidate-form__panel">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}<div class="app-candidate-form__errors px-4 pt-3">{{ form.non_field_errors }}</div>{% endif %}
+
+                    {% if not formations_disponibles %}
+                        <div class="alert alert-warning mx-4 mt-4 mb-0" role="alert">
+                            Aucune formation n’est disponible. Créez d’abord une formation avant d’enregistrer une évaluation.
+                        </div>
+                    {% endif %}
+                    <div class="alert alert-info mx-4 mt-4 mb-0" role="alert">
+                        La moyenne est calculée automatiquement à partir des six notes saisies.
+                    </div>
+
+                    <section class="app-candidate-form__section">
+                        <h2 class="app-candidate-form__section-title"><i class="bi bi-person-check" aria-hidden="true"></i> Candidat et formation</h2>
+                        <div class="row g-3">
+                            <div class="col-md-5 app-candidate-form__field">{{ form.candidat.label_tag }}{{ form.candidat }}{{ form.candidat.errors }}</div>
+                            <div class="col-md-5 app-candidate-form__field">{{ form.formation.label_tag }}{{ form.formation }}{{ form.formation.errors }}</div>
+                            <div class="col-md-2 app-candidate-form__field">{{ form.date_evaluation.label_tag }}{{ form.date_evaluation }}{{ form.date_evaluation.errors }}</div>
+                        </div>
+                    </section>
+
+                    <section class="app-candidate-form__section">
+                        <h2 class="app-candidate-form__section-title"><i class="bi bi-clipboard-data" aria-hidden="true"></i> Notes d’évaluation</h2>
+                        <div class="row g-3">
+                            <div class="col-md-4 col-lg-2 app-candidate-form__field">{{ form.lecture.label_tag }}{{ form.lecture }}{{ form.lecture.errors }}</div>
+                            <div class="col-md-4 col-lg-2 app-candidate-form__field">{{ form.diction.label_tag }}{{ form.diction }}{{ form.diction.errors }}</div>
+                            <div class="col-md-4 col-lg-2 app-candidate-form__field">{{ form.voix.label_tag }}{{ form.voix }}{{ form.voix.errors }}</div>
+                            <div class="col-md-4 col-lg-2 app-candidate-form__field">{{ form.comprehension.label_tag }}{{ form.comprehension }}{{ form.comprehension.errors }}</div>
+                            <div class="col-md-4 col-lg-2 app-candidate-form__field">{{ form.comportement.label_tag }}{{ form.comportement }}{{ form.comportement.errors }}</div>
+                            <div class="col-md-4 col-lg-2 app-candidate-form__field">{{ form.ponctualite.label_tag }}{{ form.ponctualite }}{{ form.ponctualite.errors }}</div>
+                        </div>
+                    </section>
+
+                    <section class="app-candidate-form__section">
+                        <h2 class="app-candidate-form__section-title"><i class="bi bi-check2-circle" aria-hidden="true"></i> Décision et observation</h2>
+                        <div class="row g-3">
+                            <div class="col-md-4 app-candidate-form__field">{{ form.decision.label_tag }}{{ form.decision }}{{ form.decision.errors }}</div>
+                            <div class="col-md-8 app-candidate-form__field">{{ form.observation.label_tag }}{{ form.observation }}{{ form.observation.errors }}</div>
+                        </div>
+                    </section>
+
+                    <footer class="app-candidate-form__actions">
+                        <a class="btn btn-outline-secondary" href="{% url 'liste_evaluations' %}">Annuler</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer l’évaluation</button>
+                    </footer>
+                </form>
+            </section>
+        </main>
+
+        <footer class="app-dashboard__footer">© 2025 Gestion des Lecteurs – Cathédrale Notre-Dame du Congo. Tous droits réservés.</footer>
+    </div>
+</div>
+{% endblock %}

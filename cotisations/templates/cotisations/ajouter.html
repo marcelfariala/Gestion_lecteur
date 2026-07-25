@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if mode_modification %}Modifier une cotisation{% else %}Ajouter une cotisation{% endif %}{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title"><i class="bi bi-cash-coin me-2" aria-hidden="true"></i>{% if mode_modification %}Modifier une cotisation{% else %}Ajouter une cotisation{% endif %}</p>
+            <a class="btn btn-outline-primary" href="{% url 'liste_cotisations' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour</a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-candidate-form app-contribution-form">
+                <header class="app-candidate-form__heading">
+                    <p class="app-contribution-form__eyebrow"><i class="bi bi-wallet2" aria-hidden="true"></i> Suivi de trésorerie</p>
+                    <h1>{% if mode_modification %}Modifier une cotisation{% else %}Enregistrer une cotisation{% endif %}</h1>
+                    <p class="app-candidate-form__breadcrumb">Accueil <span class="mx-1">›</span> <a href="{% url 'liste_cotisations' %}" class="text-decoration-none">Cotisations</a> <span class="mx-1">›</span> <strong>{% if mode_modification %}Modifier{% else %}Ajouter{% endif %}</strong></p>
+                </header>
+
+                <form method="post" class="app-candidate-form__panel" novalidate>
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    <section class="app-candidate-form__section">
+                        <div class="app-contribution-form__section-heading"><span aria-hidden="true"><i class="bi bi-receipt"></i></span><div><h2 class="app-candidate-form__section-title">Informations du paiement</h2><p>Enregistrez le paiement dans la devise indiquée avec ses éléments justificatifs.</p></div></div>
+                        <div class="row g-3">
+                            <div class="col-md-6 app-candidate-form__field">{{ form.lecteur.label_tag }}{{ form.lecteur }}{{ form.lecteur.errors }}</div>
+                            <div class="col-md-3 app-candidate-form__field">{{ form.mois.label_tag }}{{ form.mois }}{{ form.mois.errors }}</div>
+                            <div class="col-md-3 app-candidate-form__field">{{ form.annee.label_tag }}{{ form.annee }}{{ form.annee.errors }}</div>
+                            <div class="col-md-4 app-candidate-form__field">{{ form.devise.label_tag }}{{ form.devise }}{{ form.devise.errors }}</div>
+                            <div class="col-md-4 app-candidate-form__field">{{ form.montant_prevu.label_tag }}{{ form.montant_prevu }}{{ form.montant_prevu.errors }}</div>
+                            <div class="col-md-4 app-candidate-form__field">{{ form.montant.label_tag }}{{ form.montant }}{{ form.montant.errors }}</div>
+                            <div class="col-md-4 app-candidate-form__field">{{ form.date_paiement.label_tag }}{{ form.date_paiement }}{{ form.date_paiement.errors }}</div>
+                            <div class="col-md-4 app-candidate-form__field">{{ form.mode_paiement.label_tag }}{{ form.mode_paiement }}{{ form.mode_paiement.errors }}</div>
+                            <div class="col-md-6 app-candidate-form__field">{{ form.recu.label_tag }}{{ form.recu }}{{ form.recu.errors }}</div>
+                            <div class="col-12 app-candidate-form__field">{{ form.observation.label_tag }}{{ form.observation }}{{ form.observation.errors }}</div>
+                        </div>
+                    </section>
+                    <footer class="app-candidate-form__actions">
+                        <a class="btn btn-outline-secondary" href="{% url 'liste_cotisations' %}">Annuler</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>{% if mode_modification %}Enregistrer les modifications{% else %}Enregistrer{% endif %}</button>
+                    </footer>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Dashboard
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <h2 class="text-primary">
+        Bienvenue {{ request.user.username }}
+    </h2>
+
+    <hr>
+
+    <div class="alert alert-success">
+
+        Connexion réussie !
+
+    </div>
+
+</div>
+
+{% endblock %}

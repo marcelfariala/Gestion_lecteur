@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+
+{% block title %}Choisir un remplaçant{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 760px;"><div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3 mb-1">Choisir un remplaçant</h1><p class="text-muted mb-0">{{ remplacement.affectation.messe }} · {{ remplacement.affectation.get_role_liturgique_display }}</p></div><a class="btn btn-outline-primary" href="{% url 'liste_remplacements' %}">Retour</a></div><form method="post" class="card shadow-sm" novalidate><div class="card-body p-4">{% csrf_token %}{{ form.non_field_errors }}<div class="alert alert-info">{{ remplacement.lecteur_initial.candidat }} est indisponible. Seuls les lecteurs actifs, disponibles et du même niveau sont proposés.</div>{{ form.lecteur_remplacant.label_tag }}{{ form.lecteur_remplacant }}{{ form.lecteur_remplacant.errors }}</div><div class="card-footer bg-white d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" href="{% url 'liste_remplacements' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Confirmer le remplacement</button></div></form></main>
+{% endblock %}

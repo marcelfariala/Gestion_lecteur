@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+
+{% block title %}Déclarer une disponibilité{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 820px;"><div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h3 mb-1">Déclarer une disponibilité</h1><p class="text-muted mb-0">Une indisponibilité, un congé ou une suspension exclut automatiquement le lecteur des programmations concernées.</p></div><a class="btn btn-outline-primary" href="{% url 'liste_disponibilites' %}">Retour</a></div><form method="post" class="card shadow-sm" novalidate><div class="card-body p-4">{% csrf_token %}{{ form.non_field_errors }}<div class="row g-3">{% for field in form %}<div class="col-md-6{% if field.name == 'observation' %} col-12{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div></div><div class="card-footer bg-white d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" href="{% url 'liste_disponibilites' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer</button></div></form></main>
+{% endblock %}

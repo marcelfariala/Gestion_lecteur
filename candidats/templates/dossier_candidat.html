@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mon dossier candidat{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5 app-candidate-documents" style="max-width: 1040px;">
+    <header class="app-candidate-documents__hero app-candidate-documents__hero--refined d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            {% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}
+            <div><p class="app-candidate-documents__eyebrow"><i class="bi bi-folder2-open" aria-hidden="true"></i> Espace candidat</p><h1 class="h3 mb-1">Mon dossier documentaire</h1><p class="mb-0">{{ candidat }} · complétez les éléments demandés par la Commission.</p></div>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'espace_candidat' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+    </header>
+
+    <form method="post" enctype="multipart/form-data" class="card shadow-sm app-candidate-documents__panel app-candidate-documents__panel--refined" novalidate>
+        {% csrf_token %}
+        <div class="card-body p-4 p-md-5">
+            {{ form.non_field_errors }}
+            <div class="app-candidate-documents__notice"><i class="bi bi-shield-check" aria-hidden="true"></i><p>Vos documents sont liés uniquement à votre candidature. Votre statut et votre rôle ne peuvent pas être modifiés depuis cette page.</p></div>
+            <div class="app-candidate-documents__progress"><span><i class="bi bi-clipboard-data" aria-hidden="true"></i> Suivi du dossier</span><strong>{% if candidat.photo %}Photo ajoutée{% else %}Photo à compléter{% endif %}</strong></div>
+            <div class="app-candidate-documents__fields">
+                {% for field in form %}
+                    <section class="app-candidate-documents__field app-candidate-documents__field--{{ field.name }}">
+                        <div class="app-candidate-documents__field-icon"><i class="bi {% if field.name == 'photo' %}bi-person-bounding-box{% elif field.name == 'carte_bapteme' %}bi-patch-check{% else %}bi-file-earmark-text{% endif %}" aria-hidden="true"></i></div>
+                        <div class="app-candidate-documents__field-content">
+                            <div class="app-candidate-documents__field-heading"><div><label for="{{ field.id_for_label }}">{{ field.label }}</label><p>{% if field.name == 'photo' %}Photo affichée dans votre espace personnel.{% elif field.name == 'carte_bapteme' %}Justificatif de baptême demandé pour votre dossier.{% else %}À joindre seulement si vous avez déjà été lecteur.{% endif %}</p></div><span class="{% if field.name == 'photo' and candidat.photo or field.name == 'carte_bapteme' and candidat.carte_bapteme or field.name == 'lettre_confirmation' and candidat.lettre_confirmation %}is-complete{% else %}is-pending{% endif %}">{% if field.name == 'photo' and candidat.photo or field.name == 'carte_bapteme' and candidat.carte_bapteme or field.name == 'lettre_confirmation' and candidat.lettre_confirmation %}Déposé{% else %}À compléter{% endif %}</span></div>
+                            <div class="app-candidate-documents__input">{{ field }}{% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}</div>
+                            {% if field.name == 'photo' and candidat.photo %}<a class="app-candidate-documents__current-file" href="{{ candidat.photo.url }}" target="_blank" rel="noopener"><i class="bi bi-image" aria-hidden="true"></i> Voir la photo actuelle</a>{% elif field.name == 'carte_bapteme' and candidat.carte_bapteme %}<a class="app-candidate-documents__current-file" href="{{ candidat.carte_bapteme.url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-check" aria-hidden="true"></i> Voir le document déposé</a>{% elif field.name == 'lettre_confirmation' and candidat.lettre_confirmation %}<a class="app-candidate-documents__current-file" href="{{ candidat.lettre_confirmation.url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-check" aria-hidden="true"></i> Voir le document déposé</a>{% endif %}
+                        </div>
+                    </section>
+                {% endfor %}
+            </div>
+        </div>
+        <footer class="card-footer"><a class="btn btn-light" href="{% url 'espace_candidat' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i> Enregistrer les documents</button></footer>
+    </form>
+</main>
+{% endblock %}

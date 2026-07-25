@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des réunions{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5 app-meetings">
+    <header class="app-meetings__hero">
+        <div>
+            <p class="app-meetings__eyebrow"><i class="bi bi-calendar2-week-fill me-1" aria-hidden="true"></i> Coordination de la commission</p>
+            <h1>Gestion des réunions</h1>
+            <p>Planifiez les rencontres, consultez leur déroulement et gérez les feuilles de présence.</p>
+        </div>
+        <div class="app-meetings__hero-actions">
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Tableau de bord</a>
+            {% if droits.presences %}
+                <a class="btn btn-outline-primary" href="{% url 'feuilles_presences' %}"><i class="bi bi-check2-square me-1" aria-hidden="true"></i> Présences</a>
+                <a class="btn btn-outline-primary" href="{% url 'liste_presences' %}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i> Historique</a>
+            {% endif %}
+            {% if droits.gestion_reunions %}<a class="btn btn-primary" href="{% url 'ajouter_reunion' %}"><i class="bi bi-calendar-plus me-1" aria-hidden="true"></i> Ajouter une réunion</a>{% endif %}
+        </div>
+    </header>
+
+    <form class="row g-2 app-meetings__filters" method="get">
+        <div class="col-12 col-md-5"><div class="input-group"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" name="q" value="{{ recherche }}" placeholder="Rechercher une réunion..." aria-label="Rechercher une réunion"></div></div>
+        <div class="col-6 col-md-3"><select class="form-select" name="type" aria-label="Filtrer par type"><option value="">Tous les types</option>{% for valeur, libelle in types_reunion %}<option value="{{ valeur }}" {% if valeur == type_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-md-3"><select class="form-select" name="statut" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if valeur == statut_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-12 col-md-1"><button class="btn btn-outline-primary w-100" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button></div>
+    </form>
+
+    <section class="app-meetings__table-panel">
+        <div class="app-meetings__table-head"><div><h2>Calendrier des réunions</h2><p>{{ reunions|length }} réunion{{ reunions|length|pluralize }} affichée{{ reunions|length|pluralize }}.</p></div><span><i class="bi bi-info-circle me-1" aria-hidden="true"></i> Les présences sont accessibles depuis chaque réunion.</span></div>
+        <div class="table-responsive">
+            <table class="table app-meetings__table mb-0">
+                <thead><tr><th>Réunion</th><th>Date et heure</th><th>Responsable</th><th>Statut</th>{% if droits.presences %}<th class="text-end">Action</th>{% endif %}</tr></thead>
+                <tbody>
+                    {% for reunion in reunions %}
+                        <tr>
+                            <td><strong class="app-meetings__title">{{ reunion.titre }}</strong><small><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>{{ reunion.lieu|default:"Lieu non renseigné" }}</small></td>
+                            <td><strong>{{ reunion.date_reunion|date:"d/m/Y" }}</strong><small><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ reunion.heure_debut|time:"H:i" }} – {{ reunion.heure_fin|time:"H:i" }}</small></td>
+                            <td><span class="app-meetings__responsable"><i class="bi bi-person me-1" aria-hidden="true"></i>{{ reunion.responsable|default:"Non renseigné" }}</span></td>
+                            <td><span class="app-meetings__status app-reunions__statut--{{ reunion.statut|lower }}">{{ reunion.get_statut_display }}</span></td>
+                            {% if droits.presences %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'saisir_presences_reunion' reunion.id %}"><i class="bi bi-check2-square me-1" aria-hidden="true"></i> Présence</a></td>{% endif %}
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="{% if droits.presences %}5{% else %}4{% endif %}" class="text-center text-muted py-5">Aucune réunion ne correspond à votre recherche.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+{% endblock %}

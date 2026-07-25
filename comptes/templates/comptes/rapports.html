@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Rapports PDF{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title"><i class="bi bi-file-earmark-bar-graph me-2" aria-hidden="true"></i>Rapports PDF</p>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-formations app-reports">
+                <header class="app-formations__heading">
+                    <div>
+                        <p class="app-reports__eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Documents officiels</p>
+                        <h1>Rapports disponibles</h1>
+                        <p class="app-formations__breadcrumb">Téléchargez les documents générés à partir des données actuelles.</p>
+                    </div>
+                </header>
+
+                <section class="app-reports__grid" aria-label="Rapports disponibles">
+                    <article class="app-reports__card">
+                        <span class="app-reports__icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf"></i></span>
+                        <div class="app-reports__content">
+                            <span class="app-reports__label">PDF prêt à générer</span>
+                            <h2>Rapport des candidats</h2>
+                            <p>Liste des candidats avec leurs coordonnées, leur statut et leur date d’inscription.</p>
+                            <span class="app-reports__meta"><i class="bi bi-database me-1" aria-hidden="true"></i>Données mises à jour au moment du téléchargement</span>
+                        </div>
+                        <a class="btn btn-primary app-reports__download" href="{% url 'rapport_candidats_pdf' %}"><i class="bi bi-download me-1" aria-hidden="true"></i>Télécharger le PDF</a>
+                    </article>
+                </section>
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}

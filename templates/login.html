@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+    <div class="row min-vh-100 justify-content-center align-items-center">
+        <div class="col-md-6 col-lg-5">
+
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-body p-5">
+
+                    <h2 class="text-center text-primary mb-3">
+                        Gestion des Lecteurs
+                    </h2>
+
+                    <p class="text-center text-muted">
+                        Connectez-vous à votre espace
+                    </p>
+                    
+                    {% if erreur %}
+                    <div class="alert alert-danger">
+                        {{ erreur }}
+                    </div>
+                    {% endif %}
+
+                    <!-- Début du formulaire -->
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label>Nom d'utilisateur</label>
+                            <input type="text" name="username" class="form-control">
+                        </div>
+
+                        <div class="mb-3">
+                            <label>Mot de passe</label>
+                            <input type="password" name="password" class="form-control">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            Se connecter
+                        </button>
+
+                    </form>
+                    <!-- Fin du formulaire -->
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

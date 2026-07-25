@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Associer un compte Lecteur{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 760px;">
+    <header class="d-flex justify-content-between align-items-center gap-3 mb-4">
+        <div><h1 class="h3 mb-1">Associer un compte</h1><p class="text-muted mb-0">{{ lecteur.candidat }} · {{ lecteur.numero_lecteur }}</p></div>
+        <a class="btn btn-outline-primary" href="{% url 'liste_lecteurs' %}">Retour</a>
+    </header>
+    <form method="post" class="card shadow-sm" novalidate>
+        <div class="card-body p-4">{% csrf_token %}{{ form.non_field_errors }}<div class="alert alert-info">Sélectionnez un compte actif qui n’est encore lié à aucun lecteur. Le rôle administratif du compte ne sera pas modifié.</div>{{ form.utilisateur.label_tag }}{{ form.utilisateur }}{{ form.utilisateur.errors }}</div>
+        <div class="card-footer bg-white d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" href="{% url 'liste_lecteurs' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i> Associer</button></div>
+    </form>
+</main>
+{% endblock %}

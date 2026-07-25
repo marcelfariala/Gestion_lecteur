@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Valider pour la formation{% endblock %}
+
+{% block content %}
+<main class="container py-5 app-training-confirmation" style="max-width: 720px;">
+    <div class="card shadow-sm app-training-confirmation__panel">
+        <div class="card-body p-4">
+            <span class="app-training-confirmation__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+            <p class="app-training-confirmation__eyebrow">Étape de recrutement</p>
+            <h1 class="h4 mb-3">Valider {{ candidat }} pour la formation ?</h1>
+            <p class="mb-0">Le statut passera de <strong>En attente</strong> à <strong>En formation</strong>. Les données du candidat ne seront pas modifiées.</p>
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'detail_candidat' candidat.id %}">Annuler</a>
+            <form method="post">{% csrf_token %}<button class="btn btn-warning" type="submit"><i class="bi bi-mortarboard me-1" aria-hidden="true"></i> Confirmer la formation</button></form>
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+<main class="login-page auth-portal-page">
+    <section class="auth-portal" aria-labelledby="login-title">
+        <aside class="auth-portal__aside">
+            <a class="reader-registration__brand" href="{% url 'login' %}">
+                <span aria-hidden="true"><i class="bi bi-book"></i></span>
+                <strong>GESTION DES<br>LECTEURS</strong>
+                <small>Cathédrale Notre-Dame<br>du Congo</small>
+            </a>
+
+            <div class="auth-portal__welcome">
+                <span class="reader-registration__eyebrow">Espace numérique paroissial</span>
+                <h1>La Commission Liturgique</h1>
+                <h2>Service du Lectorat</h2>
+                <p>Suivez le recrutement, les formations, les messes, les réunions et la vie du groupe dans un environnement sécurisé.</p>
+            </div>
+
+            <div class="auth-portal__features">
+                <span><i class="bi bi-shield-check" aria-hidden="true"></i> Accès sécurisé par compte personnel</span>
+                <span><i class="bi bi-calendar-check" aria-hidden="true"></i> Programmes et activités centralisés</span>
+                <span><i class="bi bi-people" aria-hidden="true"></i> Accompagnement des lecteurs</span>
+            </div>
+
+            <p class="auth-portal__quote"><i class="bi bi-quote" aria-hidden="true"></i> Que votre parole, Seigneur, éclaire nos cœurs.</p>
+        </aside>
+
+        <div class="auth-portal__content">
+            <header class="auth-portal__header">
+                <span class="reader-registration__eyebrow">Accès au système</span>
+                <h2 id="login-title">Bienvenue</h2>
+                <p>Connectez-vous avec vos identifiants personnels.</p>
+            </header>
+
+            {% if erreur %}
+                <div class="alert alert-danger auth-portal__alert" role="alert"><i class="bi bi-exclamation-circle me-2" aria-hidden="true"></i>{{ erreur }}</div>
+            {% endif %}
+
+            <form method="post" class="auth-portal__form">
+                {% csrf_token %}
+                <div>
+                    <label class="form-label" for="id_username">Nom d’utilisateur</label>
+                    <div class="auth-portal__input">
+                        <i class="bi bi-person" aria-hidden="true"></i>
+                        <input id="id_username" type="text" name="username" class="form-control" placeholder="Votre nom d’utilisateur" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="form-label" for="id_password">Mot de passe</label>
+                    <div class="auth-portal__input auth-portal__input--password">
+                        <i class="bi bi-lock" aria-hidden="true"></i>
+                        <input id="id_password" type="password" name="password" class="form-control" placeholder="Votre mot de passe" autocomplete="current-password" required>
+                        <button type="button" id="password-toggle" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+
+                <p class="auth-portal__security"><i class="bi bi-info-circle" aria-hidden="true"></i> En cas de difficulté d’accès, contactez le Président de la Commission.</p>
+                <button type="submit" class="btn btn-primary auth-portal__submit"><span>Se connecter</span><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i></button>
+            </form>
+
+            <section class="auth-portal__paths" aria-labelledby="nouvel-acces-title">
+                <div class="auth-portal__paths-head"><span></span><h3 id="nouvel-acces-title">Vous n’avez pas encore de compte ?</h3><span></span></div>
+                <a class="auth-portal__path auth-portal__path--reader" href="{% url 'inscription_lecteur' %}"><span><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><strong>Je suis déjà lecteur</strong><small>Créer ou associer mon compte lecteur</small></div><i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                <a class="auth-portal__path auth-portal__path--candidate" href="{% url 'inscription_candidat' %}"><span><i class="bi bi-person-plus" aria-hidden="true"></i></span><div><strong>Je souhaite devenir lecteur</strong><small>Déposer une candidature</small></div><i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+            </section>
+
+            <p class="auth-portal__copyright">© 2026 Cathédrale Notre-Dame du Congo · Gestion des Lecteurs</p>
+        </div>
+    </section>
+</main>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const password = document.getElementById("id_password");
+        const button = document.getElementById("password-toggle");
+        if (!password || !button) return;
+        button.addEventListener("click", function () {
+            const icon = button.querySelector("i");
+            const isPassword = password.type === "password";
+            password.type = isPassword ? "text" : "password";
+            icon.className = isPassword ? "bi bi-eye-slash" : "bi bi-eye";
+            button.setAttribute("aria-label", isPassword ? "Masquer le mot de passe" : "Afficher le mot de passe");
+        });
+    });
+</script>
+{% endblock %}

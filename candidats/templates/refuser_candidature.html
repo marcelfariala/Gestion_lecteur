@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}Refuser une candidature{% endblock %}
+{% block content %}<main class="container py-5" style="max-width: 720px;"><div class="card shadow-sm"><div class="card-body p-4"><h1 class="h4">Refuser la candidature</h1><p>Indiquez le motif du refus pour <strong>{{ candidat }}</strong>.</p><form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}<div class="mb-3">{{ form.motif_refus.label_tag }}{{ form.motif_refus }}{{ form.motif_refus.errors }}</div><a class="btn btn-outline-secondary" href="{% url 'detail_candidat' candidat.pk %}">Annuler</a><button class="btn btn-danger" type="submit">Confirmer le refus</button></form></div></div></main>{% endblock %}

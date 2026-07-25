@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des formations{% endblock %}
+
+{% block content %}
+<div class="app-dashboard" data-dashboard-shell>
+    <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
+        <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
+            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <strong>Gestion des Lecteurs</strong>
+            <small>Cathédrale Notre-Dame du Congo</small>
+        </a>
+        {% include 'formations/partials/navigation.html' %}
+    </aside>
+    <button class="app-dashboard__backdrop" type="button" aria-label="Fermer le menu" data-dashboard-menu-close></button>
+
+    <div class="app-dashboard__main">
+        <header class="app-dashboard__topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="app-dashboard__menu-button" type="button" aria-label="Ouvrir le menu" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
+                <p class="app-dashboard__page-title">Gestion des formations</p>
+            </div>
+            <div class="app-dashboard__profile">
+                {% if request.user.photo %}
+                    <img class="app-dashboard__avatar-image" src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.username }}">
+                {% else %}
+                    <img class="app-dashboard__avatar-image" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
+                {% endif %}
+                <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span></div>
+            </div>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-formations app-training">
+                <header class="app-formations__heading">
+                    <div>
+                        <p class="app-training__eyebrow"><i class="bi bi-mortarboard-fill me-1" aria-hidden="true"></i> Parcours de formation</p>
+                        <h1>Gestion des formations</h1>
+                        <p class="app-formations__breadcrumb">Accueil <span class="mx-1">›</span> <strong>Formations</strong></p>
+                    </div>
+                    {% if droits.formations %}<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="{% url 'candidats_en_formation' %}"><i class="bi bi-people me-1" aria-hidden="true"></i> Candidats en formation</a><a class="btn btn-primary app-formations__add-button" href="{% url 'ajouter_formation' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Ajouter une formation</a></div>{% endif %}
+                </header>
+
+                <form class="app-formations__filters app-training__filters" method="get">
+                    <div class="input-group">
+                        <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input class="form-control" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher par thème ou candidat..." aria-label="Rechercher une formation">
+                    </div>
+                    <select class="form-select" name="etat" aria-label="Filtrer par état">
+                        <option value="">Tous les états</option>
+                        {% for valeur, libelle in etats %}<option value="{{ valeur }}" {% if valeur == etat_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+                    </select>
+                    <button class="app-formations__filter-button rounded" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button>
+                </form>
+
+                <section class="app-formations__table-panel app-training__table-panel">
+                    <div class="table-responsive">
+                        <table class="table app-formations__table app-training__table">
+                            <thead>
+                                <tr><th>Formation</th><th>Candidat</th><th>Formateur</th><th>Période</th><th>Salle</th><th>État</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for formation in formations %}
+                                    <tr>
+                                        <td><span class="app-formations__theme">{{ formation.theme }}</span>{% if formation.description %}<span class="app-formations__meta">{{ formation.description|truncatechars:62 }}</span>{% endif %}</td>
+                                        <td><strong class="app-training__candidate">{{ formation.candidat }}</strong></td>
+                                        <td><span class="app-training__trainer"><i class="bi bi-person-workspace me-1" aria-hidden="true"></i>{{ formation.formateur|default:"Non assigné" }}</span></td>
+                                        <td>{{ formation.date_debut|date:"d/m/Y" }} <span class="app-formations__meta">{{ formation.heure_debut|time:"H:i" }} – {{ formation.date_fin|date:"d/m/Y" }} {{ formation.heure_fin|time:"H:i" }}</span></td>
+                                        <td>{{ formation.salle }}</td>
+                                        <td><span class="app-formations__status app-formations__status--{{ formation.etat|lower }}">{{ formation.get_etat_display }}</span></td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="6"><p class="app-dashboard__empty-state">Aucune formation ne correspond à votre recherche.</p></td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="app-formations__summary">Affichage de {{ formations|length }} formation{{ formations|length|pluralize }}.</div>
+                </section>
+            </section>
+        </main>
+
+        <footer class="app-dashboard__footer">© 2025 Gestion des Lecteurs – Cathédrale Notre-Dame du Congo. Tous droits réservés.</footer>
+    </div>
+</div>
+{% endblock %}

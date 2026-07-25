@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mon profil candidat{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5 app-candidate-profile" style="max-width: 1080px;">
+    <header class="app-candidate-profile__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <span class="app-candidate-profile__avatar">{% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</span>
+            <div><p class="app-candidate-profile__eyebrow"><i class="bi bi-person-vcard" aria-hidden="true"></i> Espace candidat</p><h1 class="h3 mb-1">Mes informations personnelles</h1><p class="mb-0">Gardez vos coordonnées à jour pour le suivi de votre candidature.</p></div>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'espace_candidat' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+    </header>
+
+    <form method="post" enctype="multipart/form-data" class="app-candidate-profile__form" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <section class="app-candidate-profile__notice"><i class="bi bi-shield-check" aria-hidden="true"></i><p>Ces informations sont synchronisées avec votre compte personnel. Votre statut de candidature et votre rôle restent gérés par la Commission des Lecteurs.</p></section>
+        <div class="row g-4">
+            <div class="col-12 col-lg-4">
+                <section class="app-candidate-profile__card app-candidate-profile__card--photo">
+                    <h2><i class="bi bi-camera" aria-hidden="true"></i> Photo de profil</h2>
+                    <div class="app-candidate-profile__photo-preview">{% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="Photo actuelle de {{ candidat }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</div>
+                    <p>Elle est affichée uniquement dans votre espace personnel.</p>
+                    <label class="app-candidate-profile__upload" for="{{ form.photo.id_for_label }}"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Choisir une photo</label>{{ form.photo }}{{ form.photo.errors }}
+                </section>
+            </div>
+            <div class="col-12 col-lg-8">
+                <section class="app-candidate-profile__card">
+                    <h2><i class="bi bi-person" aria-hidden="true"></i> Identité</h2>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">{{ form.nom.label_tag }}{{ form.nom }}{{ form.nom.errors }}</div>
+                        <div class="col-12 col-md-6">{{ form.post_nom.label_tag }}{{ form.post_nom }}{{ form.post_nom.errors }}</div>
+                        <div class="col-12 col-md-6">{{ form.prenom.label_tag }}{{ form.prenom }}{{ form.prenom.errors }}</div>
+                        <div class="col-12 col-md-6">{{ form.sexe.label_tag }}{{ form.sexe }}{{ form.sexe.errors }}</div>
+                        <div class="col-12 col-md-6">{{ form.date_naissance.label_tag }}{{ form.date_naissance }}{{ form.date_naissance.errors }}</div>
+                        <div class="col-12 col-md-6">{{ form.lieu_naissance.label_tag }}{{ form.lieu_naissance }}{{ form.lieu_naissance.errors }}</div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-lg-7">
+                <section class="app-candidate-profile__card">
+                    <h2><i class="bi bi-telephone" aria-hidden="true"></i> Coordonnées</h2>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">{{ form.telephone.label_tag }}{{ form.telephone }}{{ form.telephone.errors }}</div>
+                        <div class="col-12 col-md-6">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+                        <div class="col-12">{{ form.adresse.label_tag }}{{ form.adresse }}{{ form.adresse.errors }}</div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-12 col-lg-5">
+                <section class="app-candidate-profile__card app-candidate-profile__card--profession">
+                    <h2><i class="bi bi-briefcase" aria-hidden="true"></i> Situation professionnelle</h2>
+                    <div>{{ form.profession.label_tag }}{{ form.profession }}{{ form.profession.errors }}</div>
+                    <p><i class="bi bi-info-circle" aria-hidden="true"></i> Cette information aide la Commission à mieux connaître votre disponibilité.</p>
+                </section>
+            </div>
+        </div>
+        <footer class="app-candidate-profile__actions"><a class="btn btn-light" href="{% url 'espace_candidat' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer mes informations</button></footer>
+    </form>
+</main>
+{% endblock %}

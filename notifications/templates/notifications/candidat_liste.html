@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mes notifications{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5 app-candidate-message-center" style="max-width: 1040px;">
+    <header class="app-candidate-message-center__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <span class="app-candidate-message-center__avatar">{% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</span>
+            <div><p class="app-candidate-message-center__eyebrow"><i class="bi bi-bell" aria-hidden="true"></i> Espace candidat</p><h1 class="h3 mb-1">Messages & notifications</h1><p class="mb-0">Informations et retours liés à votre candidature.</p></div>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'espace_candidat' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+    </header>
+
+    <section class="app-candidate-message-center__summary"><span><i class="bi bi-inbox" aria-hidden="true"></i></span><div><small>Centre de messages</small><strong>{{ notifications|length }} message{{ notifications|length|pluralize }} dans votre historique</strong></div><p><i class="bi bi-check2-all" aria-hidden="true"></i> Les messages sont marqués comme lus à leur ouverture.</p></section>
+
+    <section class="app-candidate-message-center__list" aria-label="Liste des notifications">
+        {% for notification in notifications %}
+            <article class="app-candidate-message-center__item">
+                <span class="app-candidate-message-center__item-icon" aria-hidden="true"><i class="bi bi-envelope-open"></i></span>
+                <div class="app-candidate-message-center__body"><div class="app-candidate-message-center__item-heading"><h2>{{ notification.titre }}</h2><span><i class="bi bi-check2" aria-hidden="true"></i> Lu</span></div><p>{{ notification.message }}</p><time datetime="{{ notification.date_notification|date:'c' }}"><i class="bi bi-clock" aria-hidden="true"></i> {{ notification.date_notification|date:"d/m/Y à H:i" }}</time></div>
+            </article>
+        {% empty %}
+            <div class="app-candidate-message-center__empty"><span><i class="bi bi-bell-slash" aria-hidden="true"></i></span><h2>Aucun message pour le moment</h2><p>Les informations de la Commission des Lecteurs apparaîtront ici.</p><a class="btn btn-outline-primary" href="{% url 'espace_candidat' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Retour à mon espace</a></div>
+        {% endfor %}
+    </section>
+</main>
+{% endblock %}

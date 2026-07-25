@@ -1,0 +1,32 @@
+<nav class="app-dashboard__nav" aria-label="Navigation principale">
+    {% if request.user.role.nom_role == "Formateur" %}
+    <p class="app-dashboard__section-title">Espace Formateur</p>
+    <a class="app-dashboard__nav-link" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+    <a class="app-dashboard__nav-link" href="{% url 'candidats_en_formation' %}"><i class="bi bi-people" aria-hidden="true"></i> Candidats en formation</a>
+    <a class="app-dashboard__nav-link" href="{% url 'candidats_liberes' %}"><i class="bi bi-check-circle" aria-hidden="true"></i> Candidats libérés</a>
+    <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i> Programmes de formation</a>
+    <a class="app-dashboard__nav-link" href="{% url 'ajouter_formation' %}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Planifier une séance</a>
+    <a class="app-dashboard__nav-link" href="{% url 'liste_evaluations' %}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Évaluations</a>
+    <p class="app-dashboard__section-title">Consultation</p>
+    <a class="app-dashboard__nav-link" href="{% url 'liste_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i> Programme des messes</a>
+    <a class="app-dashboard__nav-link" href="{% url 'liste_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Situation en caisse</a>
+    <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-envelope" aria-hidden="true"></i> Messages</a>
+    <a class="app-dashboard__nav-link" href="{% url 'mon_profil' %}"><i class="bi bi-person-circle" aria-hidden="true"></i> Mon profil</a>
+    {% else %}
+    <p class="app-dashboard__section-title">Menu principal</p>
+    <a class="app-dashboard__nav-link" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+    {% if droits.candidats %}<a class="app-dashboard__nav-link" href="{% url 'liste_candidats' %}"><i class="bi bi-people" aria-hidden="true"></i> Candidats</a>{% endif %}
+    {% if droits.consultation_lecteurs %}<a class="app-dashboard__nav-link" href="{% url 'liste_lecteurs' %}"><i class="bi bi-person-badge" aria-hidden="true"></i> Lecteurs</a>{% endif %}
+    {% if droits.reunions %}<a class="app-dashboard__nav-link" href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> Réunions</a>{% endif %}
+    {% if droits.messes %}<a class="app-dashboard__nav-link" href="{% url 'tableau_bord_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i> Messes</a>{% endif %}
+    {% if droits.consultation_cotisations %}<a class="app-dashboard__nav-link" href="{% url 'liste_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Cotisations</a>{% endif %}
+    <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i> Formations</a>
+    {% if droits.evaluations %}<a class="app-dashboard__nav-link" href="{% url 'liste_evaluations' %}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Évaluations</a>{% endif %}
+    <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-bell" aria-hidden="true"></i> Notifications</a>
+    <a class="app-dashboard__nav-link" href="{% url 'mon_profil' %}"><i class="bi bi-person-circle" aria-hidden="true"></i> Mon profil</a>
+    {% endif %}
+</nav>
+<form class="app-dashboard__logout" method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button class="app-dashboard__nav-link app-dashboard__logout-button" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Déconnexion</button>
+</form>

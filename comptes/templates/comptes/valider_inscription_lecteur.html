@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Ajouter un lecteur inscrit{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 920px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><h1 class="h3 mb-1">Valider {{ inscription.utilisateur.get_full_name|default:inscription.utilisateur.username }}</h1><p class="text-muted mb-0">Les informations personnelles ont été fournies par le lecteur. Définissez uniquement son statut dans le groupe.</p></div>
+        <a class="btn btn-outline-primary" href="{% url 'liste_inscriptions_lecteurs' %}">Retour</a>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="card shadow-sm" novalidate>
+        {% csrf_token %}
+        <div class="card-body p-4">
+            {{ form.non_field_errors }}
+            <div class="alert alert-info">{% if inscription.lecteur %}Cette fiche Lecteur existe déjà. Vérifiez les dates d’admission et d’intégration ci-dessous, puis corrigez-les si nécessaire avant d’activer le compte.{% else %}Le compte et les informations personnelles déjà fournies sont conservés. Les décisions ci-dessous sont nécessaires pour finaliser la fiche lecteur.{% endif %}</div>
+            <div class="row g-3">
+                {% for field in form %}
+                    <div class="col-md-6{% if field.name == 'remarque' %} col-12{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" href="{% url 'liste_inscriptions_lecteurs' %}">Annuler</a><button class="btn btn-success" type="submit"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{% if inscription.lecteur %} Valider et activer le compte{% else %} Ajouter à la liste des lecteurs{% endif %}</button></div>
+    </form>
+</main>
+{% endblock %}

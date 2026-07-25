@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des évaluations{% endblock %}
+
+{% block content %}
+<div class="app-dashboard" data-dashboard-shell>
+    <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
+        <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
+            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <strong>Gestion des Lecteurs</strong>
+            <small>Cathédrale Notre-Dame du Congo</small>
+        </a>
+        {% include 'evaluation/partials/navigation.html' %}
+    </aside>
+    <button class="app-dashboard__backdrop" type="button" aria-label="Fermer le menu" data-dashboard-menu-close></button>
+
+    <div class="app-dashboard__main">
+        <header class="app-dashboard__topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="app-dashboard__menu-button" type="button" aria-label="Ouvrir le menu" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
+                <p class="app-dashboard__page-title">Gestion des évaluations</p>
+            </div>
+            <div class="app-dashboard__profile">
+                {% if request.user.photo %}
+                    <img class="app-dashboard__avatar-image" src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.username }}">
+                {% else %}
+                    <img class="app-dashboard__avatar-image" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
+                {% endif %}
+                <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span></div>
+            </div>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-formations app-evaluations">
+                <header class="app-formations__heading">
+                    <div>
+                        <p class="app-evaluations__eyebrow"><i class="bi bi-clipboard2-check-fill me-1" aria-hidden="true"></i> Suivi des acquis</p>
+                        <h1>Gestion des évaluations</h1>
+                        <p class="app-formations__breadcrumb">Accueil <span class="mx-1">›</span> <strong>Évaluations</strong></p>
+                    </div>
+                    {% if droits.evaluations %}<a class="btn btn-primary app-formations__add-button" href="{% url 'ajouter_evaluation' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Ajouter une évaluation</a>{% endif %}
+                </header>
+
+                <form class="app-formations__filters app-evaluations__filters" method="get">
+                    <div class="input-group">
+                        <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                        <input class="form-control" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un candidat ou une formation..." aria-label="Rechercher une évaluation">
+                    </div>
+                    <select class="form-select" name="decision" aria-label="Filtrer par décision">
+                        <option value="">Toutes les décisions</option>
+                        {% for valeur, libelle in decisions %}<option value="{{ valeur }}" {% if valeur == decision_selectionnee %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+                    </select>
+                    <button class="app-formations__filter-button rounded" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button>
+                </form>
+
+                <section class="app-formations__table-panel app-evaluations__table-panel">
+                    <div class="table-responsive">
+                        <table class="table app-formations__table app-evaluations__table">
+                            <thead>
+                                <tr><th>Candidat</th><th>Formation</th><th>Évaluateur</th><th>Date</th><th>Moyenne</th><th>Décision</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for evaluation in evaluations %}
+                                    <tr>
+                                        <td><strong class="app-evaluations__candidate">{{ evaluation.candidat }}</strong></td>
+                                        <td><span class="app-formations__theme">{{ evaluation.formation.theme }}</span></td>
+                                        <td><span class="app-evaluations__evaluator"><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ evaluation.evaluateur|default:"Non assigné" }}</span></td>
+                                        <td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td>
+                                        <td><strong class="app-evaluations__average">{{ evaluation.moyenne|floatformat:2 }}</strong></td>
+                                        <td><span class="app-formations__status app-evaluations__decision--{{ evaluation.decision|lower }}">{{ evaluation.get_decision_display }}</span></td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="6"><p class="app-dashboard__empty-state">Aucune évaluation ne correspond à votre recherche.</p></td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="app-formations__summary">Affichage de {{ evaluations|length }} évaluation{{ evaluations|length|pluralize }}.</div>
+                </section>
+            </section>
+        </main>
+
+        <footer class="app-dashboard__footer">© 2025 Gestion des Lecteurs – Cathédrale Notre-Dame du Congo. Tous droits réservés.</footer>
+    </div>
+</div>
+{% endblock %}

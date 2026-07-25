@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Archives de {{ lecteur.candidat }}{% endblock %}
+
+{% block content %}
+<main class="container py-5 app-reader-archives">
+    <header class="app-reader-archives__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            {% if lecteur.candidat.photo %}<img class="app-reader-archives__photo" src="{{ lecteur.candidat.photo.url }}" alt="Photo de {{ lecteur.candidat }}">{% else %}<img class="app-reader-archives__photo" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}
+            <div><p class="app-reader-archives__eyebrow"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> Parcours du lecteur</p><h1 class="h3 mb-1">Archives de {{ lecteur.candidat }}</h1><p class="mb-0">N° {{ lecteur.numero_lecteur }} · {{ anciennete_annees }} an{{ anciennete_annees|pluralize }} d’ancienneté</p></div>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'liste_lecteurs' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour aux lecteurs</a>
+    </header>
+
+    <section class="row g-3 mb-4" aria-label="Indicateurs du lecteur">
+        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--masses"><span aria-hidden="true"><i class="bi bi-cross"></i></span><div><small>Messes prestées</small><strong>{{ total_messes }}</strong></div></article></div>
+        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--present"><span aria-hidden="true"><i class="bi bi-check2-circle"></i></span><div><small>Présences</small><strong>{{ total_presents }}</strong></div></article></div>
+        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--absent"><span aria-hidden="true"><i class="bi bi-x-circle"></i></span><div><small>Absences</small><strong>{{ total_absents }}</strong></div></article></div>
+        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--excused"><span aria-hidden="true"><i class="bi bi-chat-square-text"></i></span><div><small>Excusés</small><strong>{{ total_excuses }}</strong></div></article></div>
+    </section>
+
+    <section class="card mb-4 app-reader-archives__panel"><header class="card-header"><span aria-hidden="true"><i class="bi bi-clipboard-data"></i></span><div><h2>Notes et évaluations</h2><p>Résultats issus des évaluations enregistrées.</p></div></header><div class="table-responsive"><table class="table mb-0 app-reader-archives__table"><thead><tr><th>Date</th><th>Formation</th><th>Moyenne</th><th>Décision</th></tr></thead><tbody>{% for evaluation in evaluations %}<tr><td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td><td class="app-reader-archives__subject">{{ evaluation.formation.theme }}</td><td><span class="app-reader-archives__score">{{ evaluation.moyenne|floatformat:2 }}</span></td><td>{{ evaluation.get_decision_display }}</td></tr>{% empty %}<tr><td colspan="4" class="app-reader-archives__empty">Aucune évaluation enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="card mb-4 app-reader-archives__panel"><header class="card-header"><span aria-hidden="true"><i class="bi bi-cross"></i></span><div><h2>Messes prestées</h2><p>Historique des affectations liturgiques du lecteur.</p></div></header><div class="table-responsive"><table class="table mb-0 app-reader-archives__table"><thead><tr><th>Messe</th><th>Date</th><th>Rôle</th><th>Confirmation</th></tr></thead><tbody>{% for affectation in affectations %}<tr><td class="app-reader-archives__subject">{{ affectation.messe.nom }}</td><td>{{ affectation.messe.date_messe|date:"d/m/Y" }}</td><td>{{ affectation.get_role_liturgique_display }}</td><td>{% if affectation.confirme %}<span class="app-reader-archives__status app-reader-archives__status--confirmed">Confirmé</span>{% else %}<span class="app-reader-archives__status app-reader-archives__status--pending">En attente</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="app-reader-archives__empty">Aucune messe enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="card app-reader-archives__panel"><header class="card-header"><span aria-hidden="true"><i class="bi bi-calendar-check"></i></span><div><h2>Historique des présences</h2><p>Participation aux réunions enregistrées.</p></div></header><div class="table-responsive"><table class="table mb-0 app-reader-archives__table"><thead><tr><th>Réunion</th><th>Date</th><th>Statut</th><th>Arrivée</th></tr></thead><tbody>{% for presence in presences %}<tr><td class="app-reader-archives__subject">{{ presence.reunion.titre }}</td><td>{{ presence.reunion.date_reunion|date:"d/m/Y" }}</td><td>{{ presence.get_statut_presence_display }}</td><td>{{ presence.heure_arrivee|time:"H:i"|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4" class="app-reader-archives__empty">Aucune présence enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
+</main>
+{% endblock %}

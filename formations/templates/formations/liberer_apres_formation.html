@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Terminer la formation{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 680px;">
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-3">Terminer la formation de {{ candidat }} ?</h1>
+            <p class="mb-0">Le candidat passera au statut <strong>Admis</strong>. Il ne sera pas encore lecteur : le Président ou l’administrateur devra ensuite l’ajouter à la liste des lecteurs.</p>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'candidats_en_formation' %}">Annuler</a>
+            <form method="post">{% csrf_token %}<button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Confirmer</button></form>
+        </div>
+    </div>
+</main>
+{% endblock %}

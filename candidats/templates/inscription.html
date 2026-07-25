@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}Déposer une candidature{% endblock %}
+
+{% block content %}
+<main class="login-page reader-registration-page">
+    <section class="reader-registration candidate-registration" aria-labelledby="inscription-candidat-title">
+        <aside class="reader-registration__aside">
+            <a class="reader-registration__brand" href="{% url 'login' %}">
+                <span aria-hidden="true"><i class="bi bi-book"></i></span>
+                <strong>GESTION DES<br>LECTEURS</strong>
+                <small>Cathédrale Notre-Dame<br>du Congo</small>
+            </a>
+
+            <div class="reader-registration__intro">
+                <span class="reader-registration__eyebrow">Nouveau fidèle</span>
+                <h2>Déposez votre candidature au lectorat.</h2>
+                <p>Votre demande sera étudiée par les responsables. Vous conservez dès maintenant les identifiants de votre futur espace lecteur.</p>
+            </div>
+
+            <ol class="reader-registration__steps">
+                <li><span>1</span><div><strong>Dépôt du dossier</strong><small>Vous transmettez vos informations et documents nécessaires.</small></div></li>
+                <li><span>2</span><div><strong>Étude et formation</strong><small>Le Président organise le suivi de votre candidature.</small></div></li>
+                <li><span>3</span><div><strong>Suivi personnel</strong><small>Vous suivez l’avancement de votre dossier avec vos identifiants.</small></div></li>
+            </ol>
+
+            <p class="reader-registration__quote"><i class="bi bi-quote" aria-hidden="true"></i> Me voici, envoie-moi.</p>
+        </aside>
+
+        <div class="reader-registration__form-area">
+            <header class="reader-registration__header">
+                <div>
+                    <span class="reader-registration__eyebrow">Demande d’inscription</span>
+                    <h1 id="inscription-candidat-title">Devenir lecteur</h1>
+                    <p>Complétez votre dossier avec vos informations réelles.</p>
+                </div>
+                <a class="btn btn-light reader-registration__back" href="{% url 'login' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Connexion</span></a>
+            </header>
+
+            <div class="reader-registration__progress" aria-label="Étapes du dossier">
+                <span class="reader-registration__progress-item reader-registration__progress-item--active"><i class="bi bi-1-circle-fill" aria-hidden="true"></i> Identité</span>
+                <span class="reader-registration__progress-line" aria-hidden="true"></span>
+                <span class="reader-registration__progress-item"><i class="bi bi-2-circle" aria-hidden="true"></i> Dossier</span>
+                <span class="reader-registration__progress-line" aria-hidden="true"></span>
+                <span class="reader-registration__progress-item"><i class="bi bi-3-circle" aria-hidden="true"></i> Compte</span>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+
+                <section class="reader-registration__section" aria-labelledby="candidat-identite-title">
+                    <div class="reader-registration__section-head"><span><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><h2 id="candidat-identite-title">Identité et contact</h2><p>Ces informations permettent l’étude de votre candidature.</p></div></div>
+                    <div class="row g-3">
+                        <div class="col-md-4">{{ form.nom.label_tag }}{{ form.nom }}{{ form.nom.errors }}</div>
+                        <div class="col-md-4">{{ form.post_nom.label_tag }}{{ form.post_nom }}{{ form.post_nom.errors }}</div>
+                        <div class="col-md-4">{{ form.prenom.label_tag }}{{ form.prenom }}{{ form.prenom.errors }}</div>
+                        <div class="col-md-4">{{ form.sexe.label_tag }}{{ form.sexe }}{{ form.sexe.errors }}</div>
+                        <div class="col-md-4">{{ form.date_naissance.label_tag }}{{ form.date_naissance }}{{ form.date_naissance.errors }}</div>
+                        <div class="col-md-4">{{ form.lieu_naissance.label_tag }}{{ form.lieu_naissance }}{{ form.lieu_naissance.errors }}</div>
+                        <div class="col-md-6">{{ form.profession.label_tag }}{{ form.profession }}{{ form.profession.errors }}</div>
+                        <div class="col-md-6">{{ form.telephone.label_tag }}{{ form.telephone }}{{ form.telephone.errors }}</div>
+                        <div class="col-md-7">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}<small class="reader-registration__help">Utilisée pour vous contacter concernant votre dossier.</small></div>
+                        <div class="col-md-5"><label class="form-label" for="id_photo">Photo de profil</label><div class="reader-registration__photo-picker"><img id="photo-preview" src="" alt="Aperçu de la photo sélectionnée" hidden><span id="photo-placeholder"><i class="bi bi-camera" aria-hidden="true"></i> Choisir une photo</span>{{ form.photo }}</div>{{ form.photo.errors }}<small class="reader-registration__help">Facultative, mais recommandée pour votre dossier.</small></div>
+                        <div class="col-12">{{ form.adresse.label_tag }}{{ form.adresse }}{{ form.adresse.errors }}</div>
+                    </div>
+                </section>
+
+                <section class="reader-registration__section" aria-labelledby="candidat-bapteme-title">
+                    <div class="reader-registration__section-head"><span><i class="bi bi-journal-bookmark" aria-hidden="true"></i></span><div><h2 id="candidat-bapteme-title">Baptême et documents</h2><p>Joignez les éléments utiles à l’étude de votre dossier.</p></div></div>
+                    <div class="row g-3">
+                        <div class="col-md-4">{{ form.numero_bapteme.label_tag }}{{ form.numero_bapteme }}{{ form.numero_bapteme.errors }}</div>
+                        <div class="col-md-8">{{ form.carte_bapteme.label_tag }}{{ form.carte_bapteme }}{{ form.carte_bapteme.errors }}<small class="reader-registration__help">Carte de baptême uniquement.</small></div>
+                        <div class="col-12"><div class="candidate-registration__previous-reader"><div class="form-check">{{ form.deja_lecteur }}{{ form.deja_lecteur.label_tag }}</div><p>Indiquez-le seulement si vous avez déjà exercé le lectorat dans cette paroisse ou ailleurs.</p>{{ form.deja_lecteur.errors }}</div></div>
+                        <div class="col-12" id="lettre-confirmation-wrapper"{% if not form.deja_lecteur.value %} hidden{% endif %}><div class="candidate-registration__letter"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Lettre de confirmation ou de transfert</strong><p>Elle est nécessaire lorsque vous avez déjà été lecteur.</p></div></div>{{ form.lettre_confirmation.label_tag }}{{ form.lettre_confirmation }}{{ form.lettre_confirmation.errors }}</div>
+                    </div>
+                </section>
+
+                <section class="reader-registration__section reader-registration__section--access" aria-labelledby="candidat-acces-title">
+                    <div class="reader-registration__section-head"><span><i class="bi bi-shield-lock" aria-hidden="true"></i></span><div><h2 id="candidat-acces-title">Votre espace candidat</h2><p>Il sera créé maintenant pour vous permettre de suivre votre dossier. Il deviendra votre espace Lecteur après votre admission finale.</p></div></div>
+                    <div class="row g-3">
+                        <div class="col-md-4">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}<small class="reader-registration__help">Choisissez un identifiant personnel et facile à retenir.</small></div>
+                        <div class="col-md-4">{{ form.password1.label_tag }}<div class="reader-registration__password-field">{{ form.password1 }}<button type="button" data-password-toggle="id_password1" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button></div>{{ form.password1.errors }}<small class="reader-registration__help">Utilisez un mot de passe robuste.</small></div>
+                        <div class="col-md-4">{{ form.password2.label_tag }}<div class="reader-registration__password-field">{{ form.password2 }}<button type="button" data-password-toggle="id_password2" aria-label="Afficher la confirmation du mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button></div>{{ form.password2.errors }}<small class="reader-registration__help">Saisissez le même mot de passe.</small></div>
+                    </div>
+                </section>
+
+                <div class="reader-registration__submit">
+                    <p><i class="bi bi-shield-check" aria-hidden="true"></i> Votre dossier est traité de manière confidentielle par la Commission des Lecteurs.</p>
+                    <button type="submit" class="btn btn-primary"><span>Envoyer ma candidature</span><i class="bi bi-send" aria-hidden="true"></i></button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const dejaLecteur = document.getElementById("id_deja_lecteur");
+        const lettreWrapper = document.getElementById("lettre-confirmation-wrapper");
+        const photoInput = document.getElementById("id_photo");
+        const photoPreview = document.getElementById("photo-preview");
+        const photoPlaceholder = document.getElementById("photo-placeholder");
+
+        if (dejaLecteur && lettreWrapper) {
+            const actualiserLettre = function () { lettreWrapper.hidden = !dejaLecteur.checked; };
+            dejaLecteur.addEventListener("change", actualiserLettre);
+            actualiserLettre();
+        }
+
+        if (photoInput && photoPreview && photoPlaceholder) {
+            photoInput.addEventListener("change", function () {
+                const file = photoInput.files && photoInput.files[0];
+                if (!file) { photoPreview.hidden = true; photoPreview.removeAttribute("src"); photoPlaceholder.hidden = false; return; }
+                photoPreview.src = URL.createObjectURL(file);
+                photoPreview.hidden = false;
+                photoPlaceholder.hidden = true;
+            });
+        }
+
+        document.querySelectorAll("[data-password-toggle]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const input = document.getElementById(button.dataset.passwordToggle);
+                const icon = button.querySelector("i");
+                if (!input || !icon) return;
+                const isPassword = input.type === "password";
+                input.type = isPassword ? "text" : "password";
+                icon.className = isPassword ? "bi bi-eye-slash" : "bi bi-eye";
+            });
+        });
+    });
+</script>
+{% endblock %}

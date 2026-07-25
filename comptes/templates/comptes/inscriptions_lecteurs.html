@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscriptions lecteur{% endblock %}
+
+{% block content %}
+<main class="container py-5 app-reader-applications">
+    <div class="app-reader-applications__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><p class="app-reader-applications__eyebrow"><i class="bi bi-person-check" aria-hidden="true"></i> Validation des accès</p><h1 class="h3 mb-1">Inscriptions lecteur</h1><p class="mb-0">Demandes créées par les lecteurs déjà membres du groupe.</p></div>
+        <a class="btn btn-outline-primary" href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Utilisateurs et rôles</a>
+    </div>
+    <div class="card shadow-sm app-reader-applications__panel">
+        <div class="app-reader-applications__panel-heading"><div><h2>Demandes enregistrées</h2><p>Validez uniquement les lecteurs dont l’identité a été vérifiée.</p></div><span><i class="bi bi-people" aria-hidden="true"></i> {{ inscriptions|length }} demande{{ inscriptions|length|pluralize }}</span></div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 app-reader-applications__table">
+                <thead><tr><th>Lecteur</th><th>Identifiant</th><th>E-mail</th><th>Date</th><th>État</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for inscription in inscriptions %}
+                        <tr>
+                            <td class="app-reader-applications__person"><span>{{ inscription.utilisateur.username|slice:":1"|upper }}</span><strong>{{ inscription.utilisateur.get_full_name|default:inscription.utilisateur.username }}</strong></td>
+                            <td class="app-reader-applications__username">{{ inscription.utilisateur.username }}</td>
+                            <td class="app-reader-applications__email">{{ inscription.utilisateur.email }}</td>
+                            <td class="app-reader-applications__date"><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ inscription.date_inscription|date:"d/m/Y H:i" }}</td>
+                            <td>{% if inscription.statut == 'ATTENTE' %}<span class="app-reader-applications__status app-reader-applications__status--pending">En attente</span>{% elif inscription.statut == 'REFUSEE' %}<span class="app-reader-applications__status app-reader-applications__status--rejected">Refusée</span>{% else %}<span class="app-reader-applications__status app-reader-applications__status--added">Ajoutée</span>{% endif %}</td>
+                            <td class="text-nowrap app-reader-applications__actions">{% if inscription.statut == 'ATTENTE' %}<a class="btn btn-sm btn-primary" href="{% url 'valider_inscription_lecteur' inscription.id %}">{% if inscription.lecteur %}<i class="bi bi-check-circle me-1" aria-hidden="true"></i> Valider et activer{% else %}<i class="bi bi-person-plus me-1" aria-hidden="true"></i> Ajouter à la liste{% endif %}</a><a class="btn btn-sm btn-outline-warning" href="{% url 'rejeter_inscription_lecteur' inscription.id %}"><i class="bi bi-x-circle me-1" aria-hidden="true"></i> Rejeter</a><a class="btn btn-sm btn-outline-danger" href="{% url 'supprimer_inscription_lecteur' inscription.id %}"><i class="bi bi-trash me-1" aria-hidden="true"></i> Supprimer</a>{% elif inscription.statut == 'REFUSEE' %}<a class="btn btn-sm btn-outline-danger" href="{% url 'supprimer_inscription_lecteur' inscription.id %}"><i class="bi bi-trash me-1" aria-hidden="true"></i> Supprimer</a>{% elif inscription.lecteur %}<a class="btn btn-sm btn-outline-primary" href="{% url 'archives_lecteur' inscription.lecteur.id %}">Voir le lecteur</a>{% else %}—{% endif %}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="text-center py-4">Aucune inscription lecteur n’est enregistrée.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock %}

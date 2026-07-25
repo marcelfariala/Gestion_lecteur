@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Modifier le rôle utilisateur{% endblock %}
+
+{% block content %}
+<main class="container py-5 app-role-edit" style="max-width: 720px;">
+    <div class="app-role-edit__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <p class="app-role-edit__eyebrow"><i class="bi bi-person-gear" aria-hidden="true"></i> Gestion des accès</p>
+            <h1 class="h3 mb-1">Modifier le rôle</h1>
+            <p class="mb-0">Compte : {{ utilisateur.username }}</p>
+        </div>
+        <a class="btn btn-outline-primary rounded-3" href="{% if retour_lecteurs %}{% url 'liste_lecteurs' %}{% else %}{% url 'gestion_utilisateurs' %}{% endif %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour</a>
+    </div>
+    <form method="post" class="card shadow-sm border-0 rounded-4 app-role-edit__panel" novalidate>
+        <div class="card-body p-4">
+            {% csrf_token %}
+            {% if retour_lecteurs %}<input type="hidden" name="retour" value="lecteurs">{% endif %}
+            {{ form.non_field_errors }}
+            <div class="app-role-edit__notice"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><p>Le rôle détermine les accès de cet utilisateur. Choisissez uniquement une fonction officielle de la commission.</p></div>
+            <div class="app-role-edit__field">
+                {{ form.role.label_tag }}
+                {{ form.role }}
+                {{ form.role.errors }}
+            </div>
+        </div>
+        <div class="card-footer border-0 px-4 pb-4">
+            <a class="btn btn-light rounded-3" href="{% if retour_lecteurs %}{% url 'liste_lecteurs' %}{% else %}{% url 'gestion_utilisateurs' %}{% endif %}">Annuler</a>
+            <button class="btn btn-primary rounded-3" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer le rôle</button>
+        </div>
+    </form>
+</main>
+{% endblock %}

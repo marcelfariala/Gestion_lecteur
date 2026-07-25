@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des candidats{% endblock %}
+
+{% block content %}
+<div class="app-dashboard" data-dashboard-shell>
+    <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
+        <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
+            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <strong>Gestion des Lecteurs</strong>
+            <small>Cathédrale Notre-Dame du Congo</small>
+        </a>
+
+        {% include 'candidats/partials/navigation.html' %}
+    </aside>
+    <button class="app-dashboard__backdrop" type="button" aria-label="Fermer le menu" data-dashboard-menu-close></button>
+
+    <div class="app-dashboard__main">
+        <header class="app-dashboard__topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button class="app-dashboard__menu-button" type="button" aria-label="Ouvrir le menu" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
+                <p class="app-dashboard__page-title">Gestion des candidats</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="app-dashboard__icon-button" aria-label="Notifications"><i class="bi bi-bell" aria-hidden="true"></i></span>
+                <div class="app-dashboard__profile">
+                    {% if request.user.photo %}
+                        <img class="app-dashboard__avatar-image" src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.username }}">
+                    {% else %}
+                        <img class="app-dashboard__avatar-image" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
+                    {% endif %}
+                    <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-dashboard__content app-candidates">
+            <section class="app-candidates__heading">
+                <div>
+                    <h1>Gestion des candidats</h1>
+                    <p class="app-candidates__breadcrumb">Accueil <span class="mx-1">›</span> <strong>Candidats</strong></p>
+                </div>
+                {% if droits.creation_candidats %}<a class="btn btn-primary app-candidates__add-button" href="{% url 'ajouter_candidat' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Ajouter un candidat</a>{% endif %}
+            </section>
+
+            <form class="app-candidates__filters" method="get">
+                <div class="input-group">
+                    <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                    <input class="form-control" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un candidat..." aria-label="Rechercher un candidat">
+                </div>
+                <select class="form-select" name="statut" aria-label="Filtrer par statut">
+                    <option value="">Tous les statuts</option>
+                    {% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if valeur == statut_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+                </select>
+                <select class="form-select" name="sexe" aria-label="Filtrer par sexe">
+                    <option value="">Tous les sexes</option>
+                    {% for valeur, libelle in sexes %}<option value="{{ valeur }}" {% if valeur == sexe_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+                </select>
+                <button class="app-candidates__filter-button rounded" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button>
+            </form>
+
+            <section class="app-candidates__table-panel">
+                <div class="table-responsive">
+                    <table class="table app-candidates__table">
+                        <thead>
+                            <tr><th>Photo</th><th>Nom complet</th><th>Téléphone</th><th>Email</th><th>Statut</th><th>Date d'inscription</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for candidat in candidats %}
+                                <tr>
+                                    <td>
+                                        {% if candidat.photo %}
+                                            <img class="app-candidates__photo" src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">
+                                        {% else %}
+                                            <img class="app-candidates__photo" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="app-candidates__identity">{{ candidat.nom }} {{ candidat.post_nom }} {{ candidat.prenom }}</span></td>
+                                    <td>{{ candidat.telephone }}</td>
+                                    <td>{{ candidat.email|default:"—" }}</td>
+                                    <td><span class="app-candidates__status app-candidates__status--{{ candidat.statut|lower }}">{{ candidat.get_statut_display }}</span></td>
+                                    <td>{{ candidat.date_inscription|date:"d/m/Y" }}</td>
+                                    <td>
+                                        <div class="app-candidates__actions" aria-label="Actions du candidat">
+                                            <a class="app-candidates__action" href="{% url 'detail_candidat' candidat.id %}" aria-label="Voir le candidat"><i class="bi bi-eye" aria-hidden="true"></i></a>
+                                            {% if droits.modification_candidats %}<a class="app-candidates__action" href="{% url 'modifier_candidat' candidat.id %}" aria-label="Modifier le candidat"><i class="bi bi-pencil" aria-hidden="true"></i></a>{% endif %}
+                                            {% if candidat.statut == 'ATTENTE' and droits.traitement_candidatures %}<a class="app-candidates__action" href="{% url 'accepter_candidature' candidat.id %}" aria-label="Accepter la candidature"><i class="bi bi-check-lg" aria-hidden="true"></i></a><a class="app-candidates__action app-candidates__action--delete" href="{% url 'refuser_candidature' candidat.id %}" aria-label="Refuser la candidature"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
+                                            {% if candidat.statut == 'ACCEPTEE' and droits.validation_formation %}<a class="app-candidates__action" href="{% url 'valider_pour_formation' candidat.id %}" aria-label="Valider pour la formation"><i class="bi bi-mortarboard" aria-hidden="true"></i></a>{% endif %}
+                                            {% if candidat.statut == 'FORMATION' and droits.fin_formation %}<a class="app-candidates__action" href="{% url 'liberer_apres_formation' candidat.id %}" aria-label="Terminer la formation"><i class="bi bi-check2-circle" aria-hidden="true"></i></a>{% endif %}
+                                            {% if candidat.statut == 'ADMIS' and droits.creation_lecteurs %}<a class="app-candidates__action" href="{% url 'transformer_en_lecteur' candidat.id %}" aria-label="Ajouter comme lecteur"><i class="bi bi-person-check" aria-hidden="true"></i></a>{% endif %}
+                                            {% if droits.suppression_candidats %}<a class="app-candidates__action app-candidates__action--delete" href="{% url 'supprimer_candidat' candidat.id %}" aria-label="Supprimer le candidat"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="7"><p class="app-dashboard__empty-state">Aucun candidat ne correspond à votre recherche.</p></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="app-candidates__summary"><span>Affichage de {{ candidats|length }} candidat{{ candidats|length|pluralize }}</span><span>Utilisez les filtres pour affiner la liste.</span></div>
+            </section>
+        </main>
+
+        <footer class="app-dashboard__footer">© 2025 Gestion des Lecteurs – Cathédrale Notre-Dame du Congo. Tous droits réservés.</footer>
+    </div>
+</div>
+{% endblock %}

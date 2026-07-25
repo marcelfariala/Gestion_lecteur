@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Valider un candidat comme lecteur{% endblock %}
+
+{% block content %}
+<main class="container py-5 app-reader-conversion" style="max-width: 820px;">
+    <header class="app-reader-conversion__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><p class="app-reader-conversion__eyebrow"><i class="bi bi-person-check" aria-hidden="true"></i> Admission définitive</p><h1 class="h3 mb-1">Ajouter comme lecteur</h1><p class="mb-0">{{ candidat }} · les coordonnées et documents existants restent liés à son dossier.</p></div>
+        <a class="btn btn-outline-primary" href="{% url 'detail_candidat' candidat.id %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour au dossier</a>
+    </header>
+    <form method="post" class="card shadow-sm app-reader-conversion__panel" novalidate>
+        <div class="card-body p-4">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="app-reader-conversion__notice"><i class="bi bi-info-circle" aria-hidden="true"></i><p>Complétez uniquement les informations d’admission du lecteur. Les données personnelles et documents du candidat seront conservés automatiquement.</p></div>
+            <div class="row g-3">{% for field in form %}<div class="col-md-6{% if field.name == 'remarque' %} col-12{% endif %} app-reader-conversion__field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" href="{% url 'detail_candidat' candidat.id %}">Annuler</a><button class="btn btn-success" type="submit"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Créer le lecteur</button></div>
+    </form>
+</main>
+{% endblock %}

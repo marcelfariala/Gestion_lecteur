@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title"><i class="bi bi-bell me-2" aria-hidden="true"></i>Notifications</p>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-formations app-notifications">
+                <header class="app-formations__heading">
+                    <div>
+                        <p class="app-notifications__eyebrow"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Centre d’information</p>
+                        <h1>Vos notifications</h1>
+                        <p class="app-formations__breadcrumb">Alertes liées à vos activités, réunions et messes.</p>
+                    </div>
+                    <span class="app-notifications__count"><i class="bi bi-bell me-1" aria-hidden="true"></i>{{ notifications|length }} notification{{ notifications|length|pluralize }}</span>
+                </header>
+
+                <section class="app-notifications__panel" aria-label="Liste des notifications">
+                    {% for notification in notifications %}
+                        <article class="app-notifications__item {% if not notification.lu %}app-notifications__item--unread{% endif %}">
+                            <span class="app-notifications__icon" aria-hidden="true"><i class="bi {% if notification.lu %}bi-bell{% else %}bi-bell-fill{% endif %}"></i></span>
+                            <div class="app-notifications__body">
+                                <div class="app-notifications__item-header">
+                                    <h2>{{ notification.titre }}</h2>
+                                    <time datetime="{{ notification.date_notification|date:'c' }}"><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ notification.date_notification|date:"d/m/Y à H:i" }}</time>
+                                </div>
+                                <p>{{ notification.message }}</p>
+                            </div>
+                            <span class="app-notifications__state {% if notification.lu %}app-notifications__state--read{% else %}app-notifications__state--unread{% endif %}">
+                                {% if notification.lu %}Lue{% else %}Non lue{% endif %}
+                            </span>
+                        </article>
+                    {% empty %}
+                        <div class="app-notifications__empty">
+                            <span aria-hidden="true"><i class="bi bi-bell-slash"></i></span>
+                            <h2>Aucune notification</h2>
+                            <p>Vos nouvelles alertes apparaîtront ici.</p>
+                        </div>
+                    {% endfor %}
+                </section>
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}

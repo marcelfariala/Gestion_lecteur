@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="3e84583e-ab9c-43ce-8a8a-8d834c8d1358" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="DjangoConsoleOptions" custom-start-script="import sys; print('Python %s on %s' % (sys.version, sys.platform))&#10;import django; print('Django %s' % django.get_version())&#10;sys.path.extend([WORKING_DIR_AND_PYTHON_PATHS])&#10;if 'setup' in dir(django): django.setup()&#10;import django_manage_shell; django_manage_shell.run(PROJECT_ROOT)">
+    <option name="myCustomStartScript" value="import sys; print('Python %s on %s' % (sys.version, sys.platform))&#10;import django; print('Django %s' % django.get_version())&#10;sys.path.extend([WORKING_DIR_AND_PYTHON_PATHS])&#10;if 'setup' in dir(django): django.setup()&#10;import django_manage_shell; django_manage_shell.run(PROJECT_ROOT)" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="101" />
+  </component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.19957375268715" />
+      <entry key="MS500" value="2.2373516770663486" />
+      <entry key="S2" value="4.579481895859263" />
+      <entry key="S5" value="9.956562402574114" />
+      <entry key="S10" value="17.401349321670207" />
+      <entry key="S30" value="35.401843066815744" />
+      <entry key="S60" value="46.647626937747305" />
+      <entry key="M2" value="56.27716941247474" />
+      <entry key="M5" value="77.10944192869778" />
+      <entry key="M10" value="99.29216015143582" />
+      <entry key="M15" value="111.55947042432203" />
+      <entry key="M30" value="128.07551121866086" />
+      <entry key="H1" value="138.55142074731978" />
+      <entry key="H2" value="144.49983343239765" />
+      <entry key="H4" value="147.67680159069198" />
+      <entry key="D1" value="150.43560127210262" />
+      <entry key="W1" value="150.9191085703585" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="6.977947857891347E-114" />
+      <entry key="S5" value="5.463753377440042E-46" />
+      <entry key="S10" value="2.3374672997584478E-23" />
+      <entry key="S30" value="2.859226199364718E-8" />
+      <entry key="S60" value="1.690928423914692E-4" />
+      <entry key="M2" value="0.013022961613377067" />
+      <entry key="M5" value="0.18908229656040612" />
+      <entry key="M10" value="0.533756655297137" />
+      <entry key="M15" value="0.7958114176394019" />
+      <entry key="M30" value="1.2337704815883668" />
+      <entry key="H1" value="1.5617534745442156" />
+      <entry key="H2" value="1.7647567511335507" />
+      <entry key="H4" value="1.878010076925267" />
+      <entry key="D1" value="1.9790304667126049" />
+      <entry key="W1" value="1.9969883066628222" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.1224309889817183" />
+      <entry key="MS500" value="2.209412948761433" />
+      <entry key="S2" value="4.565048176757358" />
+      <entry key="S5" value="9.944300240949628" />
+      <entry key="S10" value="17.390744720371284" />
+      <entry key="S30" value="35.39448837443197" />
+      <entry key="S60" value="46.642852663110894" />
+      <entry key="M2" value="56.286693647440686" />
+      <entry key="M5" value="77.29408740827266" />
+      <entry key="M10" value="99.82080097429278" />
+      <entry key="M15" value="112.35037117732881" />
+      <entry key="M30" value="129.30555033107487" />
+      <entry key="H1" value="140.1108243632418" />
+      <entry key="H2" value="146.26326441565544" />
+      <entry key="H4" value="149.55410656929033" />
+      <entry key="D1" value="152.4145079340765" />
+      <entry key="W1" value="152.9160790307701" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 7,
+  "fromUser": false
+}]]></component>
+  <component name="ProjectId" id="3Gha62vi0mOBlX3up7Bo5z0k2jd" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Django Server.Gestion_lecteurs.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.OpenDjangoStructureViewOnStart": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "django.template.preview.state": "SHOW_EDITOR_AND_PREVIEW",
+    "ignore.virus.scanning.warn.message": "true",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "C:/Users/marcel/Gestion_lecteurs",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "ml.llm.AcpAgentsConfigurable",
+    "to.speed.mode.migration.done": "true",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="RunManager">
+    <configuration name="Gestion_lecteurs" type="Python.DjangoServer" factoryName="Django server">
+      <module name="Gestion_lecteurs" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+        <env name="DJANGO_SETTINGS_MODULE" value="Gestion_lecteurs.settings" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <option name="launchJavascriptDebuger" value="false" />
+      <option name="port" value="8000" />
+      <option name="host" value="" />
+      <option name="additionalOptions" value="" />
+      <option name="browserUrl" value="" />
+      <option name="runTestServer" value="false" />
+      <option name="runNoReload" value="false" />
+      <option name="useCustomRunCommand" value="false" />
+      <option name="customRunCommand" value="" />
+      <method v="2" />
+    </configuration>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-50341a9f1f9c-c2ffad84badb-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-261.26222.68" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="3e84583e-ab9c-43ce-8a8a-8d834c8d1358" name="Changes" comment="" />
+      <created>1784426077947</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1784426077947</updated>
+      <workItem from="1784426079259" duration="8172000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Supprimer une inscription lecteur{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 680px;">
+    <section class="card border-danger shadow-sm">
+        <div class="card-body p-4">
+            <h1 class="h4 text-danger mb-3">Supprimer cette demande ?</h1>
+            <p>La demande de <strong>{{ inscription.utilisateur.get_full_name|default:inscription.utilisateur.username }}</strong> et son compte encore inactif seront supprimés.</p>
+            <p class="mb-0 text-muted">Cette action permet à la personne de déposer une nouvelle demande avec les mêmes identifiants si nécessaire.</p>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'liste_inscriptions_lecteurs' %}">Annuler</a>
+            <form method="post">{% csrf_token %}<button class="btn btn-danger" type="submit"><i class="bi bi-trash me-1" aria-hidden="true"></i> Supprimer définitivement</button></form>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des lecteurs{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5 app-readers">
+    <header class="app-readers__hero">
+        <div>
+            <p class="app-readers__eyebrow"><i class="bi bi-people-fill" aria-hidden="true"></i> Commission des Lecteurs</p>
+            <h1>Gestion des lecteurs</h1>
+            <p>Historique, ancienneté, statut et activités de chaque lecteur.</p>
+        </div>
+        <div class="app-readers__hero-actions">
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Tableau de bord</a>
+            {% if droits.lecteurs %}<a class="btn btn-primary" href="{% url 'ajouter_lecteur' %}"><i class="bi bi-person-plus me-1" aria-hidden="true"></i> Ajouter un lecteur</a>{% endif %}
+            {% if droits.creation_lecteurs %}<a class="btn btn-outline-success" href="{% url 'choisir_compte_nouveau_lecteur' %}"><i class="bi bi-person-vcard me-1" aria-hidden="true"></i> Ajouter depuis un compte</a>{% endif %}
+        </div>
+    </header>
+
+    <form class="row g-2 app-readers__filters" method="get">
+        <div class="col-12 col-lg-3"><input class="form-control" name="q" value="{{ recherche }}" placeholder="Rechercher un lecteur..."></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="sexe"><option value="">Tous les sexes</option>{% for valeur, libelle in sexes %}<option value="{{ valeur }}" {% if valeur == sexe_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="anciennete"><option value="">Toute ancienneté</option>{% for valeur, libelle in tranches_anciennete %}<option value="{{ valeur }}" {% if valeur == anciennete_selectionnee %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="niveau"><option value="">Tous les niveaux</option>{% for valeur, libelle in niveaux %}<option value="{{ valeur }}" {% if valeur == niveau_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="statut"><option value="">Tous les statuts</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if valeur == statut_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-12 col-lg-1"><button class="btn btn-outline-primary w-100"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button></div>
+    </form>
+
+    <section class="row g-2 app-readers__status-grid" aria-label="Accès rapide par statut">
+        <div class="col-6 col-md-3">
+            <a class="app-readers__status-card {% if not statut_selectionne %}app-readers__status-card--active{% endif %}" href="{% url 'liste_lecteurs' %}">
+                <span>Tous les lecteurs</span>
+                <strong>{{ nombre_total_lecteurs }}</strong>
+                <i class="bi bi-people" aria-hidden="true"></i>
+            </a>
+        </div>
+        {% for statut in statuts_avec_totaux %}
+            <div class="col-6 col-md-3">
+                <a class="app-readers__status-card app-readers__status-card--{{ statut.valeur|lower }} {% if statut.valeur == statut_selectionne %}app-readers__status-card--active{% endif %}" href="{% url 'liste_lecteurs' %}?statut={{ statut.valeur }}">
+                    <span>{{ statut.libelle }}{{ statut.libelle|pluralize:"s" }}</span>
+                    <strong>{{ statut.total }}</strong>
+                    <i class="bi {% if statut.valeur == 'ACTIF' %}bi-check-circle{% elif statut.valeur == 'SUSPENDU' %}bi-pause-circle{% else %}bi-person-x{% endif %}" aria-hidden="true"></i>
+                </a>
+            </div>
+        {% endfor %}
+    </section>
+
+    <section class="app-readers__table-panel">
+        <div class="app-readers__table-head"><div><h2>Répertoire des lecteurs</h2><p>Utilisez les filtres pour affiner la liste affichée.</p></div><span>{{ lecteurs|length }} résultat{{ lecteurs|length|pluralize }}</span></div>
+        <div class="table-responsive">
+            <table class="table app-readers__table mb-0">
+                <thead><tr><th>Photo</th><th>Lecteur</th><th>N°</th><th>Ancienneté</th><th>Niveau</th><th>Statut</th><th>Actions</th></tr></thead>
+                <tbody>{% for lecteur in lecteurs %}
+                    <tr>
+                        <td>{% if lecteur.candidat.photo %}<img class="app-photo--table" src="{{ lecteur.candidat.photo.url }}" alt="Photo de {{ lecteur.candidat }}">{% else %}<img class="app-photo--table" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</td>
+                        <td><strong class="app-readers__name">{{ lecteur.candidat }}</strong></td>
+                        <td><span class="app-readers__number">{{ lecteur.numero_lecteur }}</span></td>
+                        <td><span class="app-readers__seniority"><i class="bi bi-award me-1" aria-hidden="true"></i>{{ lecteur.anciennete_annees }} an{{ lecteur.anciennete_annees|pluralize }}</span></td>
+                        <td><span class="app-readers__pill app-lecteurs__niveau--{{ lecteur.niveau|lower }}">{{ lecteur.get_niveau_display }}</span></td>
+                        <td><span class="app-readers__pill app-lecteurs__statut--{{ lecteur.statut|lower }}">{{ lecteur.get_statut_display }}</span></td>
+                        <td class="text-nowrap app-readers__actions">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'archives_lecteur' lecteur.id %}">Consulter</a>
+                            {% if droits.creation_lecteurs %}
+                                {% if lecteur.utilisateur %}
+                                    <span class="badge text-bg-success ms-1">Compte lié</span>
+                                    <a class="btn btn-sm btn-outline-warning ms-1" href="{% url 'dissocier_compte_lecteur' lecteur.id %}">Dissocier</a>
+                                    <a class="btn btn-sm btn-outline-primary ms-1" href="{% url 'modifier_role_utilisateur' lecteur.utilisateur.id %}?retour=lecteurs">Rôle</a>
+                                {% else %}
+                                    <a class="btn btn-sm btn-outline-success ms-1" href="{% url 'associer_compte_lecteur' lecteur.id %}">Associer un compte</a>
+                                {% endif %}
+                            {% endif %}
+                            {% if droits.lecteurs %}
+                                <a class="btn btn-sm btn-outline-secondary ms-1" href="{% url 'modifier_lecteur' lecteur.id %}">Modifier</a>
+                                <a class="btn btn-sm btn-outline-danger ms-1" href="{% url 'supprimer_lecteur' lecteur.id %}">Supprimer</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-5">Aucun lecteur enregistré.</td></tr>
+                {% endfor %}</tbody>
+            </table>
+        </div>
+    </section>
+</main>
+{% endblock %}

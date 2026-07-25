@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Programme hebdomadaire des messes{% endblock %}
+
+{% block content %}
+<main class="container py-5" style="max-width: 850px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h1 class="h3 mb-1">Programme hebdomadaire</h1><p class="text-muted mb-0">6 messes à 06h00–06h40, une messe le samedi à 18h00 et 4 messes le dimanche.</p></div>
+        <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">Retour</a>
+    </div>
+    <form method="post" class="card shadow-sm" novalidate>
+        <div class="card-body p-4">
+            {% csrf_token %}{{ form.non_field_errors }}
+            <div class="row g-3">
+                <div class="col-md-6">{{ form.date_lundi.label_tag }}{{ form.date_lundi }}{{ form.date_lundi.errors }}</div>
+                <div class="col-md-6">{{ form.lieu.label_tag }}{{ form.lieu }}{{ form.lieu.errors }}</div>
+                <div class="col-12"><hr><h2 class="h5">Heures de fin variables</h2><p class="text-muted small">Les messes du dimanche doivent se terminer avant la suivante.</p></div>
+                {% for field in form %}{% if field.name != 'date_lundi' and field.name != 'lieu' %}<div class="col-md-6">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+            </div>
+        </div>
+        <div class="card-footer bg-white text-end"><button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus me-1"></i> Générer les 11 messes</button></div>
+    </form>
+</main>
+{% endblock %}

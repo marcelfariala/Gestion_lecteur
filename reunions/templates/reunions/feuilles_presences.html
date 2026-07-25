@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block title %}Présence en réunion{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5">
+    <header class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div><h1 class="h3 mb-1">Présence en réunion</h1><p class="text-muted mb-0">Sélectionnez une réunion pour établir ou consulter sa feuille de présence.</p></div>
+        <div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'liste_presences' %}">Historique</a><a class="btn btn-outline-primary" href="{% url 'liste_reunions' %}">Réunions</a></div>
+    </header>
+    <section class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Réunion</th><th>Date et heure</th><th>Lieu</th><th>Statut</th><th>Présences saisies</th><th>Action</th></tr></thead><tbody>{% for reunion in reunions %}<tr><td><strong>{{ reunion.titre }}</strong><small class="d-block text-muted">{{ reunion.get_type_reunion_display }}</small></td><td>{{ reunion.date_reunion|date:"d/m/Y" }} · {{ reunion.heure_debut|time:"H:i" }}</td><td>{{ reunion.lieu }}</td><td><span class="badge {% if reunion.statut == 'PREVUE' %}text-bg-primary{% elif reunion.statut == 'TERMINEE' %}text-bg-secondary{% else %}text-bg-danger{% endif %}">{{ reunion.get_statut_display }}</span></td><td>{{ reunion.nombre_presences }}</td><td><a class="btn btn-sm {% if reunion.statut == 'PREVUE' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'saisir_presences_reunion' reunion.pk %}">{% if reunion.statut == 'PREVUE' %}Établir la présence{% else %}Consulter{% endif %}</a></td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Aucune réunion enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
+</main>
+{% endblock %}

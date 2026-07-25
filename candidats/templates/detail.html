@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détail candidat{% endblock %}
+
+{% block content %}
+<main class="container py-5 app-candidate-detail">
+    <header class="app-candidate-detail__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            {% if candidat.photo %}<img class="app-candidate-detail__photo" src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">{% else %}<img class="app-candidate-detail__photo" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}
+            <div><p class="app-candidate-detail__eyebrow"><i class="bi bi-folder2-open" aria-hidden="true"></i> Dossier de candidature</p><h1 class="h3 mb-1">{{ candidat }}</h1><p class="mb-0">Inscrit le {{ candidat.date_inscription|date:"d/m/Y" }}</p></div>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'liste_candidats' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Liste des candidats</a>
+    </header>
+
+    <section class="card shadow-sm app-candidate-detail__panel">
+        <header class="app-candidate-detail__panel-heading"><div><h2>Informations personnelles</h2><p>Coordonnées et état actuel du dossier.</p></div><span class="app-candidate-detail__status">{{ candidat.get_statut_display }}</span></header>
+        <div class="card-body">
+            <dl class="row mb-0 app-candidate-detail__data">
+                <dt class="col-sm-3"><i class="bi bi-telephone" aria-hidden="true"></i> Téléphone</dt><dd class="col-sm-9">{{ candidat.telephone }}</dd>
+                <dt class="col-sm-3"><i class="bi bi-envelope" aria-hidden="true"></i> E-mail</dt><dd class="col-sm-9">{{ candidat.email|default:"—" }}</dd>
+                <dt class="col-sm-3"><i class="bi bi-gender-ambiguous" aria-hidden="true"></i> Sexe</dt><dd class="col-sm-9">{{ candidat.get_sexe_display }}</dd>
+                <dt class="col-sm-3"><i class="bi bi-briefcase" aria-hidden="true"></i> Profession</dt><dd class="col-sm-9">{{ candidat.profession }}</dd>
+                <dt class="col-sm-3"><i class="bi bi-geo-alt" aria-hidden="true"></i> Adresse</dt><dd class="col-sm-9">{{ candidat.adresse }}</dd>
+                {% if candidat.motif_refus %}<dt class="col-sm-3 app-candidate-detail__refusal"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Motif du refus</dt><dd class="col-sm-9 app-candidate-detail__refusal">{{ candidat.motif_refus }}</dd>{% endif %}
+            </dl>
+        </div>
+        <footer class="card-footer app-candidate-detail__actions">
+            {% if droits.modification_candidats %}<a class="btn btn-primary" href="{% url 'modifier_candidat' candidat.id %}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Modifier</a>{% endif %}
+            {% if candidat.statut == 'ATTENTE' and droits.traitement_candidatures %}<a class="btn btn-success" href="{% url 'accepter_candidature' candidat.id %}"><i class="bi bi-check-circle me-1" aria-hidden="true"></i> Accepter</a><a class="btn btn-outline-danger" href="{% url 'refuser_candidature' candidat.id %}"><i class="bi bi-x-circle me-1" aria-hidden="true"></i> Refuser</a>{% endif %}
+            {% if candidat.statut == 'ACCEPTEE' and droits.validation_formation %}<a class="btn btn-warning" href="{% url 'valider_pour_formation' candidat.id %}"><i class="bi bi-mortarboard me-1" aria-hidden="true"></i> Valider pour la formation</a>{% endif %}
+            {% if candidat.statut == 'ADMIS' and droits.creation_lecteurs %}<a class="btn btn-success" href="{% url 'transformer_en_lecteur' candidat.id %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Ajouter comme lecteur</a>{% endif %}
+        </footer>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ messe }}{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <p class="text-primary fw-semibold mb-1">Gestion des messes</p>
+            <h1 class="h2 mb-1">{{ messe }}</h1>
+            <p class="text-muted mb-0">{{ messe.get_type_messe_display }} · {{ messe.date_messe|date:"l d F Y" }} · {{ messe.heure_debut|time:"H:i" }} – {{ messe.heure_fin|time:"H:i" }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Liste</a>
+            {% if droits.gestion_messes %}<a class="btn btn-primary" href="{% url 'programmer_messe' messe.id %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Programmer</a>{% endif %}
+        </div>
+    </header>
+
+    <section class="row g-3 mb-4">
+        <div class="col-12 col-lg-8"><article class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Informations de la célébration</h2><dl class="row mb-0"><dt class="col-sm-4">Lieu</dt><dd class="col-sm-8">{{ messe.lieu|default:"Non précisé" }}</dd><dt class="col-sm-4">Lecteurs requis</dt><dd class="col-sm-8">{{ messe.nombre_lecteurs_requis }}</dd><dt class="col-sm-4">Commentaire</dt><dd class="col-sm-8 mb-0">{{ messe.description|default:"Aucun commentaire." }}</dd></dl></div></article></div>
+        <div class="col-12 col-lg-4"><article class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">État de programmation</h2><p class="display-6 mb-1">{{ affectations|length }}/{{ messe.nombre_lecteurs_requis }}</p>{% if affectations|length == messe.nombre_lecteurs_requis %}<span class="badge text-bg-success">Programmation complète</span>{% else %}<span class="badge text-bg-warning">À compléter</span>{% endif %}</div></article></div>
+    </section>
+
+    <section class="card shadow-sm mb-4"><div class="card-header bg-white d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Lecteurs affectés</h2><span class="text-muted small">Dans l’ordre liturgique</span></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Poste</th><th>Lecteur</th><th>Niveau</th><th>Confirmation</th><th>Remplacement</th>{% if droits.gestion_messes %}<th></th>{% endif %}</tr></thead><tbody>{% for affectation in affectations %}<tr><td>{{ affectation.get_role_liturgique_display }}{% if affectation.role_liturgique == 'LECTEUR_SUPPLEMENTAIRE' %} n°{{ affectation.ordre }}{% endif %}</td><td>{{ affectation.lecteur.candidat }}</td><td>{{ affectation.lecteur.get_niveau_display }}</td><td>{% if affectation.confirme %}<span class="badge text-bg-success">Confirmé</span>{% else %}<span class="badge text-bg-warning">En attente</span>{% endif %}</td><td>{% if affectation.remplacement %}{% if affectation.remplacement.statut == 'EN_ATTENTE' %}<span class="badge text-bg-warning">À traiter</span>{% else %}<span class="badge text-bg-success">Effectué</span>{% endif %}{% else %}—{% endif %}</td>{% if droits.gestion_messes %}<td><a class="btn btn-sm btn-outline-primary" href="{% url 'modifier_affectation' affectation.id %}">Modifier</a></td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if droits.gestion_messes %}6{% else %}5{% endif %}" class="text-center py-4 text-muted">Aucun lecteur n’est encore programmé.</td></tr>{% endfor %}</tbody></table></div></section>
+
+    <section class="card shadow-sm"><div class="card-header bg-white"><h2 class="h5 mb-0">Historique de cette messe</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Action</th><th>Avant</th><th>Après</th><th>Par</th></tr></thead><tbody>{% for entree in historique %}<tr><td>{{ entree.date_modification|date:"d/m/Y H:i" }}</td><td>{{ entree.get_action_display }}</td><td>{{ entree.lecteur_initial.candidat|default:"—" }}</td><td>{{ entree.lecteur_final.candidat|default:"—" }}</td><td>{{ entree.modifie_par|default:"Système" }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4 text-muted">Aucune action enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
+</main>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestion des messes{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title"><i class="bi bi-cross me-2" aria-hidden="true"></i>Gestion des messes</p>
+            <div class="d-flex flex-wrap gap-2 app-messes-list__top-actions">
+                <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Tableau de bord principal</a>
+                <a class="btn btn-outline-primary" href="{% url 'tableau_bord_messes' %}">Tableau de bord des messes</a>
+                <a class="btn btn-outline-primary" href="{% url 'calendrier_messes' %}"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i> Calendrier</a>
+            </div>
+        </header>
+        <main class="app-dashboard__content">
+            <section class="app-formations app-messes-list">
+                <header class="app-formations__heading">
+                    <div>
+                        <p class="app-messes-list__eyebrow"><i class="bi bi-calendar2-week" aria-hidden="true"></i> Organisation liturgique</p>
+                        <h1>Gestion des messes</h1>
+                        <p class="app-formations__breadcrumb">Accueil <span class="mx-1">›</span> <strong>Messes</strong></p>
+                    </div>
+                    {% if droits.gestion_messes %}
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-outline-primary app-formations__add-button" href="{% url 'generer_programme_hebdomadaire' %}"><i class="bi bi-calendar-week me-1" aria-hidden="true"></i> Programme hebdomadaire</a>
+                            <a class="btn btn-outline-primary app-formations__add-button" href="{% url 'liste_affectations' %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Programmations</a>
+                            <a class="btn btn-outline-primary app-formations__add-button" href="{% url 'liste_disponibilites' %}"><i class="bi bi-person-x me-1" aria-hidden="true"></i> Disponibilités</a>
+                            <a class="btn btn-outline-primary app-formations__add-button" href="{% url 'liste_remplacements' %}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Remplacements</a>
+                            <a class="btn btn-outline-primary app-formations__add-button" href="{% url 'historique_messes' %}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i> Historique</a>
+                            <a class="btn btn-primary app-formations__add-button" href="{% url 'ajouter_messe' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Ajouter une messe</a>
+                        </div>
+                    {% endif %}
+                </header>
+                <form class="app-formations__filters app-messes-list__filters" method="get">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input class="form-control" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher une messe...">
+                    </div>
+                    <span></span>
+                    <button class="app-formations__filter-button rounded" type="submit">Filtrer</button>
+                </form>
+                <section class="app-formations__table-panel app-messes-list__table-panel">
+                    <header class="app-messes-list__panel-heading"><div><h2>Programme des messes</h2><p>Consultez les célébrations et le nombre de lecteurs déjà programmés.</p></div><span><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ messes|length }} célébration{{ messes|length|pluralize }}</span></header>
+                    <div class="table-responsive">
+                        <table class="table app-formations__table app-messes-list__table">
+                            <thead><tr><th>Messe</th><th>Type</th><th>Date</th><th>Horaire</th><th>Lecteurs</th><th>Lieu</th><th>Description</th><th>Action</th></tr></thead>
+                            <tbody>
+                                {% for messe in messes %}
+                                    <tr><td class="app-messes-list__name"><i class="bi bi-cross me-2" aria-hidden="true"></i><strong>{{ messe }}</strong></td><td><span class="app-messes-list__type">{{ messe.get_type_messe_display }}</span></td><td class="app-messes-list__date"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ messe.date_messe|date:"d/m/Y" }}</td><td class="app-messes-list__time"><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ messe.heure_debut|time:"H:i" }} – {{ messe.heure_fin|time:"H:i" }}</td><td><span class="app-messes-list__readers"><i class="bi bi-people me-1" aria-hidden="true"></i>{{ messe.nombre_affectations }}/{{ messe.nombre_lecteurs_requis }}</span></td><td>{{ messe.lieu|default:"—" }}</td><td class="app-messes-list__description">{{ messe.description|default:"—"|truncatechars:70 }}</td><td class="app-messes-list__actions"><a class="btn btn-sm btn-outline-primary" href="{% url 'detail_messe' messe.id %}" aria-label="Voir la messe"><i class="bi bi-eye" aria-hidden="true"></i></a>{% if droits.gestion_messes %}<a class="btn btn-sm btn-primary ms-1" href="{% url 'programmer_messe' messe.id %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Programmer</a>{% endif %}</td></tr>
+                                {% empty %}
+                                    <tr><td colspan="8"><p class="app-dashboard__empty-state">Aucune messe ne correspond à votre recherche.</p></td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="app-formations__summary">Affichage de {{ messes|length }} messe{{ messes|length|pluralize }}.</div>
+                </section>
+            </section>
+        </main>
+        <footer class="app-dashboard__footer">© 2025 Gestion des Lecteurs – Cathédrale Notre-Dame du Congo.</footer>
+    </div>
+</div>
+{% endblock %}

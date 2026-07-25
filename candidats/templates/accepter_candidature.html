@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}Accepter une candidature{% endblock %}
+{% block content %}<main class="container py-5" style="max-width: 720px;"><div class="card shadow-sm"><div class="card-body p-4"><h1 class="h4">Accepter la candidature</h1><p>Confirmez l’acceptation du dossier de <strong>{{ candidat }}</strong>. Il pourra ensuite être validé pour la formation.</p><form method="post">{% csrf_token %}<a class="btn btn-outline-secondary" href="{% url 'detail_candidat' candidat.pk %}">Annuler</a><button class="btn btn-success" type="submit">Accepter la candidature</button></form></div></div></main>{% endblock %}
