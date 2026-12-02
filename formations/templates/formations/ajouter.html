@@ -7,7 +7,7 @@
 <div class="app-dashboard" data-dashboard-shell>
     <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
         <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
-            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <span class="app-dashboard__brand-icon"><img class="app-official-logo" src="{% static 'images/logo-cathedrale.jpeg' %}" alt="Logo de la Cathédrale Notre-Dame du Congo"></span>
             <strong>Gestion des Lecteurs</strong>
             <small>Cathédrale Notre-Dame du Congo</small>
         </a>
@@ -27,7 +27,7 @@
                 {% else %}
                     <img class="app-dashboard__avatar-image" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
                 {% endif %}
-                <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span></div>
+                <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.nom_fonction_active|default:"Utilisateur" }}</span></div>
             </div>
         </header>
 

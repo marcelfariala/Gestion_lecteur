@@ -8,6 +8,26 @@ from .services import (
 )
 
 
+class DestinataireChoiceField(forms.ModelChoiceField):
+    """Affiche le nom complet et la fonction au lieu d'un identifiant technique."""
+
+    def label_from_instance(self, utilisateur):
+        nom = " ".join(filter(None, (
+            utilisateur.last_name.strip(),
+            utilisateur.post_nom.strip(),
+            utilisateur.first_name.strip(),
+        ))) or utilisateur.username
+        fonction = (
+            utilisateur.fonction.nom_role
+            if utilisateur.fonction_id
+            else (
+                utilisateur.role.nom_role
+                if utilisateur.role_id else "Administration"
+            )
+        )
+        return f"{nom} — {fonction}"
+
+
 class NouveauMessageForm(forms.Form):
     """Construit le premier message d'une conversation autorisée."""
 
@@ -23,17 +43,19 @@ class NouveauMessageForm(forms.Form):
         super().__init__(*args, **kwargs)
 
         if est_lecteur_actif(utilisateur) and not est_membre_commission(utilisateur):
-            self.fields["membre_commission"] = forms.ModelChoiceField(
+            self.fields["membre_commission"] = DestinataireChoiceField(
                 label="Destinataire (Commission)",
                 queryset=membres_commission(),
             )
             self.choix_destinataire = "commission"
+            self.order_fields(("membre_commission", "sujet", "contenu"))
         elif est_membre_commission(utilisateur):
-            self.fields["lecteur"] = forms.ModelChoiceField(
+            self.fields["lecteur"] = DestinataireChoiceField(
                 label="Lecteur destinataire",
                 queryset=lecteurs_actifs().exclude(pk=utilisateur.pk),
             )
             self.choix_destinataire = "lecteur"
+            self.order_fields(("lecteur", "sujet", "contenu"))
         else:
             self.choix_destinataire = None
 
@@ -41,6 +63,12 @@ class NouveauMessageForm(forms.Form):
             field.widget.attrs["class"] = (
                 "form-select" if isinstance(field.widget, forms.Select) else "form-control"
             )
+        if self.choix_destinataire:
+            self.fields[
+                "membre_commission"
+                if self.choix_destinataire == "commission"
+                else "lecteur"
+            ].widget.attrs["data-message-recipient-select"] = ""
 
     def destinataire(self):
         if self.choix_destinataire == "commission":
@@ -61,4 +89,10 @@ class RepondreMessageForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["contenu"].widget.attrs["class"] = "form-control"
+        self.fields["contenu"].widget.attrs.update(
+            {
+                "class": "form-control",
+                "placeholder": "Écrivez votre réponse…",
+                "aria-describedby": "aide-reponse",
+            }
+        )

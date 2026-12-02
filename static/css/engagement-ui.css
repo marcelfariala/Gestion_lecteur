@@ -1,0 +1,503 @@
+/* Profils, messagerie, notifications et calendrier liturgique. */
+
+.app-engagement-search {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem .9rem;
+    border: 1px solid #dce6f1;
+    border-radius: .8rem;
+    background: #f9fbfe;
+}
+
+.app-engagement-search__field {
+    position: relative;
+    min-width: 0;
+    flex: 1;
+}
+
+.app-engagement-search__field > i {
+    position: absolute;
+    top: 50%;
+    left: .8rem;
+    color: #71839a;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.app-engagement-search__field input {
+    width: 100%;
+    min-height: 2.65rem;
+    padding: .55rem 2.5rem .55rem 2.35rem;
+    border: 1px solid #cbd8e7;
+    border-radius: .6rem;
+    color: #263d59;
+    background: #fff;
+    font-size: .78rem;
+    outline: none;
+}
+
+.app-engagement-search__field input:focus {
+    border-color: #6d9fdf;
+    box-shadow: 0 0 0 .2rem rgba(23, 109, 204, .1);
+}
+
+.app-engagement-search__clear {
+    position: absolute;
+    top: 50%;
+    right: .35rem;
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: .45rem;
+    color: #71839a;
+    background: transparent;
+}
+
+.app-engagement-search__clear:hover {
+    color: #176dcc;
+    background: #eaf3ff;
+}
+
+.app-engagement-search__status {
+    margin: 0;
+    color: #687b92;
+    font-size: .68rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.app-engagement-search-empty {
+    display: grid;
+    justify-items: center;
+    padding: 2.4rem 1rem;
+    color: #71849a;
+    text-align: center;
+}
+
+.app-engagement-search-empty i {
+    margin-bottom: .55rem;
+    color: #8aa6c8;
+    font-size: 1.6rem;
+}
+
+.app-engagement-search-empty strong {
+    color: #36516f;
+    font-size: .86rem;
+}
+
+.app-engagement-search-empty p {
+    margin: .25rem 0 0;
+    font-size: .72rem;
+}
+
+/* Profils */
+.app-profile,
+.app-candidate-profile,
+.app-candidate-documents,
+.app-candidate-message-center {
+    width: min(100%, 68rem);
+    max-width: 68rem !important;
+}
+
+.app-profile__hero,
+.app-candidate-profile__hero,
+.app-candidate-message-center__hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.05rem, 2.7vw, 1.5rem);
+    border: 1px solid #d9e5f2;
+    border-radius: 1rem;
+    background: radial-gradient(circle at 92% 10%, rgba(38, 117, 207, .12), transparent 12rem), linear-gradient(120deg, #fff, #f3f8ff);
+    box-shadow: 0 .7rem 1.8rem rgba(26, 69, 113, .065);
+}
+
+.app-profile__avatar img,
+.app-candidate-profile__avatar img,
+.app-candidate-profile__photo-preview img,
+.app-candidate-message-center__avatar img {
+    background: #edf3fa;
+    object-fit: cover;
+}
+
+.app-profile__form,
+.app-candidate-profile__card,
+.app-candidate-documents__panel {
+    border: 1px solid #dfe7f0 !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 .65rem 1.6rem rgba(27, 62, 101, .055) !important;
+}
+
+.app-profile-context {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .7rem;
+    margin: -.65rem 0 1rem;
+    padding: .75rem;
+    border: 1px solid #dfe7f0;
+    border-radius: .85rem;
+    background: #fff;
+    box-shadow: 0 .4rem 1.1rem rgba(27, 62, 101, .045);
+}
+
+.app-profile-context > div {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: .65rem;
+    padding: .45rem .55rem;
+    border-right: 1px solid #e8edf3;
+}
+
+.app-profile-context > div:last-child {
+    border-right: 0;
+}
+
+.app-profile-context i {
+    display: grid;
+    width: 2.2rem;
+    height: 2.2rem;
+    flex: 0 0 2.2rem;
+    place-items: center;
+    border-radius: .6rem;
+    color: #176dcc;
+    background: #eaf3ff;
+}
+
+.app-profile-context span,
+.app-profile-context small,
+.app-profile-context strong {
+    display: block;
+    min-width: 0;
+}
+
+.app-profile-context small {
+    color: #7a899b;
+    font-size: .61rem;
+    font-weight: 700;
+}
+
+.app-profile-context strong {
+    margin-top: .1rem;
+    overflow: hidden;
+    color: #304a68;
+    font-size: .74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-profile__field:has(.errorlist),
+.app-candidate-profile__card:has(.errorlist) {
+    padding: .65rem;
+    border-radius: .7rem;
+    background: #fff4f5;
+}
+
+.app-reader-profile__tabs {
+    scrollbar-color: #aebed1 transparent;
+    scrollbar-width: thin;
+}
+
+.app-reader-profile__tabs button {
+    transition: color var(--ui-motion), border-color var(--ui-motion), background-color var(--ui-motion);
+}
+
+.app-reader-profile__panel {
+    transition: border-color var(--ui-motion), box-shadow var(--ui-motion);
+}
+
+.app-reader-profile__panel:hover {
+    border-color: #ccdaea;
+    box-shadow: 0 .7rem 1.6rem rgba(24, 60, 101, .075);
+}
+
+/* Messagerie et notifications */
+.app-messaging {
+    width: min(100%, 72rem);
+}
+
+.app-messaging__list,
+.app-messaging__recipient-panel,
+.app-messaging__form-card,
+.app-messaging__thread,
+.app-notifications__panel,
+.app-candidate-message-center__list {
+    border-color: #dbe5f0;
+    box-shadow: 0 .75rem 1.8rem rgba(24, 63, 105, .06);
+}
+
+.app-messaging__search {
+    margin-bottom: .75rem;
+}
+
+.app-messaging__recipient-panel .app-engagement-search {
+    margin: 0 1rem .9rem;
+}
+
+.app-messaging__conversation[hidden],
+.app-messaging__recipient-list > button[hidden],
+.app-notifications__item[hidden],
+.app-candidate-message-center__item[hidden] {
+    display: none !important;
+}
+
+[data-live-search].is-search-empty :where(.app-messaging__list, .app-messaging__recipient-list, .app-notifications__panel, .app-candidate-message-center__list) {
+    display: none;
+}
+
+.app-messaging__conversation:focus-visible,
+.app-messaging__recipient-list > button:focus-visible {
+    position: relative;
+    z-index: 1;
+}
+
+.app-messaging__thread {
+    overscroll-behavior: contain;
+    scrollbar-color: #b7c8da transparent;
+    scrollbar-width: thin;
+}
+
+.app-messaging__reply {
+    position: sticky;
+    z-index: 5;
+    bottom: .5rem;
+    border: 1px solid #d9e4ef;
+    box-shadow: 0 .8rem 2rem rgba(22, 59, 99, .11);
+}
+
+.app-notifications__search,
+.app-candidate-message-center__search {
+    margin-bottom: .8rem;
+}
+
+.app-notifications__item,
+.app-candidate-message-center__item {
+    transition: border-color var(--ui-motion), background-color var(--ui-motion), transform var(--ui-motion);
+}
+
+.app-notifications__item:hover,
+.app-candidate-message-center__item:hover {
+    border-color: #cfdeec;
+    background: #fbfdff;
+    transform: translateY(-1px);
+}
+
+/* Navigation du calendrier. */
+.app-mass-calendar__navigator {
+    display: grid;
+    grid-template-columns: auto minmax(12rem, 1fr) auto;
+    gap: .7rem;
+    align-items: center;
+    margin: .9rem 0;
+    padding: .65rem;
+    border: 1px solid #dce6f1;
+    border-radius: .85rem;
+    background: linear-gradient(120deg, #fff, #f6f9fd);
+    box-shadow: 0 .4rem 1.1rem rgba(25, 64, 105, .045);
+}
+
+.app-mass-calendar__navigator > div {
+    display: flex;
+    justify-content: center;
+    gap: .45rem;
+}
+
+.app-mass-calendar__navigator button {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    border-radius: .55rem;
+    font-size: .72rem;
+    font-weight: 750;
+}
+
+.app-mass-calendar__navigator p {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+    color: #64778f;
+    font-size: .68rem;
+    text-align: center;
+}
+
+.app-mass-calendar__navigator p strong {
+    display: block;
+    color: #274668;
+    font-size: .82rem;
+}
+
+.app-mass-calendar__scroll {
+    position: relative;
+    scrollbar-color: #8fa8c6 #edf2f7;
+    scrollbar-width: thin;
+}
+
+.app-mass-calendar__scroll:focus-visible {
+    border-radius: .8rem;
+}
+
+.app-mass-calendar__scroll-hint {
+    display: none;
+}
+
+.app-mass-calendar__event {
+    transition: border-color var(--ui-motion), box-shadow var(--ui-motion), transform var(--ui-motion);
+}
+
+.app-mass-calendar__event:hover {
+    box-shadow: 0 .55rem 1.15rem rgba(19, 55, 96, .12);
+    transform: translateY(-1px);
+}
+
+@media (max-width: 767.98px) {
+    .app-engagement-search {
+        align-items: stretch;
+        flex-direction: column;
+        gap: .4rem;
+    }
+
+    .app-engagement-search__status {
+        padding-left: .15rem;
+    }
+
+    .app-profile__hero,
+    .app-candidate-profile__hero,
+    .app-candidate-message-center__hero {
+        align-items: flex-start !important;
+    }
+
+    .app-profile-context {
+        grid-template-columns: 1fr;
+        margin-top: -.45rem;
+    }
+
+    .app-profile-context > div {
+        border-right: 0;
+        border-bottom: 1px solid #e8edf3;
+    }
+
+    .app-profile-context > div:last-child {
+        border-bottom: 0;
+    }
+
+    .app-reader-profile__tabs {
+        position: sticky;
+        z-index: 15;
+        top: 0;
+        margin-inline: -.75rem;
+        padding-inline: .75rem;
+        background: rgba(255, 255, 255, .96);
+        box-shadow: 0 .35rem 1rem rgba(21, 55, 94, .07);
+        backdrop-filter: blur(12px);
+    }
+
+    .app-messaging__summary {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .app-messaging__summary p {
+        width: 100%;
+        margin-left: 0;
+        padding-left: 3.5rem;
+    }
+
+    .app-messaging__conversation {
+        align-items: flex-start;
+        padding: .85rem;
+    }
+
+    .app-messaging__conversation-heading {
+        gap: .35rem;
+        flex-direction: column;
+    }
+
+    .app-messaging__conversation-body > p {
+        display: -webkit-box;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .app-messaging__reply {
+        bottom: .35rem;
+    }
+
+    .app-mass-calendar__navigator {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .app-mass-calendar__navigator > div {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+
+    .app-mass-calendar__navigator p {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .app-mass-calendar__navigator > button:first-child {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .app-mass-calendar__navigator > button:last-child {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .app-mass-calendar__scroll-hint {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+        margin: 0 0 .55rem;
+        color: #6d7f94;
+        font-size: .66rem;
+        font-weight: 700;
+    }
+
+    .app-mass-calendar__panel {
+        padding-top: .65rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .app-profile,
+    .app-candidate-profile,
+    .app-candidate-documents,
+    .app-candidate-message-center {
+        padding-inline: .75rem !important;
+    }
+
+    .app-profile__hero > div,
+    .app-candidate-profile__hero > div,
+    .app-candidate-message-center__hero > div {
+        align-items: flex-start !important;
+    }
+
+    .app-messaging__avatar {
+        width: 2.45rem;
+        height: 2.45rem;
+        flex-basis: 2.45rem;
+    }
+
+    .app-notifications__item,
+    .app-candidate-message-center__item {
+        padding: .85rem;
+    }
+
+    .app-mass-calendar {
+        padding-inline: .65rem !important;
+    }
+
+    .app-mass-calendar__navigator button span {
+        display: none;
+    }
+}

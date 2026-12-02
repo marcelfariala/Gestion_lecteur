@@ -78,6 +78,12 @@ ROLES_PAR_MODULE = {
     "gestion_messes": ROLES_GENERAUX + (
         Role.Nom.SECRETAIRE,
     ),
+    "validation_messes": (
+        Role.Nom.PRESIDENT,
+    ),
+    "publication_messes": (
+        Role.Nom.PRESIDENT,
+    ),
     "cotisations": ROLES_GENERAUX + (
         Role.Nom.TRESORIER,
     ),
@@ -90,7 +96,33 @@ ROLES_PAR_MODULE = {
         Role.Nom.TRESORIER,
     ),
     "rapports": ROLES_GENERAUX + (
+        Role.Nom.SECRETAIRE,
         Role.Nom.TRESORIER,
+    ),
+    "consultation_reglements": (
+        Role.Nom.PRESIDENT,
+        Role.Nom.VICE_PRESIDENT,
+        Role.Nom.SECRETAIRE,
+        Role.Nom.TRESORIER,
+        Role.Nom.FORMATEUR,
+        Role.Nom.DISCIPLINAIRE,
+        Role.Nom.LECTEUR,
+    ),
+    "gestion_reglements": (
+        Role.Nom.PRESIDENT,
+        Role.Nom.DISCIPLINAIRE,
+    ),
+    "sanctions": (
+        Role.Nom.PRESIDENT,
+        Role.Nom.VICE_PRESIDENT,
+        Role.Nom.DISCIPLINAIRE,
+    ),
+    "gestion_sanctions": (
+        Role.Nom.PRESIDENT,
+        Role.Nom.DISCIPLINAIRE,
+    ),
+    "validation_sanctions": (
+        Role.Nom.PRESIDENT,
     ),
 }
 
@@ -123,8 +155,42 @@ def possede_acces(utilisateur, module):
     if est_compte_candidat(utilisateur):
         return False
 
-    role = getattr(utilisateur, "role", None)
-    return role is not None and role.nom_role in ROLES_PAR_MODULE[module]
+    return bool(
+        roles_effectifs(utilisateur).intersection(ROLES_PAR_MODULE[module])
+    )
+
+
+def roles_effectifs(utilisateur):
+    """Réunit le rôle principal et la fonction supplémentaire du compte."""
+    noms = set()
+    for attribut in ("role", "fonction"):
+        role = getattr(utilisateur, attribut, None)
+        if role is not None:
+            noms.add(role.nom_role)
+    return noms
+
+
+def possede_role_ou_fonction(utilisateur, nom_role):
+    """Teste une responsabilité précise sans perdre le rôle de lecteur."""
+    return bool(
+        getattr(utilisateur, "is_authenticated", False)
+        and nom_role in roles_effectifs(utilisateur)
+    )
+
+
+def est_administrateur_technique(utilisateur):
+    """Identifie le compte chargé de l'administration technique."""
+    return bool(
+        utilisateur.is_authenticated
+        and (utilisateur.is_superuser or utilisateur.is_staff)
+    )
+
+
+def est_president_metier(utilisateur):
+    """Identifie uniquement le titulaire réel du rôle Président."""
+    if not utilisateur.is_authenticated:
+        return False
+    return possede_role_ou_fonction(utilisateur, Role.Nom.PRESIDENT)
 
 
 def peut_gerer_utilisateurs(utilisateur):
@@ -132,11 +198,10 @@ def peut_gerer_utilisateurs(utilisateur):
     if not utilisateur.is_authenticated:
         return False
 
-    if utilisateur.is_superuser or utilisateur.is_staff:
+    if est_administrateur_technique(utilisateur):
         return True
 
-    role = getattr(utilisateur, "role", None)
-    return role is not None and role.nom_role == Role.Nom.PRESIDENT
+    return est_president_metier(utilisateur)
 
 
 def acces_requis(module):

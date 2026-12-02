@@ -12,21 +12,28 @@ from .forms import (
     RefuserCandidatureForm,
 )
 from django.db.models import Q
-from comptes.permissions import acces_requis, possede_acces
+from comptes.permissions import (
+    acces_requis,
+    possede_acces,
+    possede_role_ou_fonction,
+)
 from comptes.models import Role
 from lecteurs.forms import TransformationLecteurForm
 from lecteurs.models import Lecteur
 from lecteurs.services import generer_numero_lecteur
 from formations.models import Formation
 from notifications.models import Notification
+from notifications.services import (
+    envoyer_acceptation_candidature,
+    envoyer_admission,
+)
 
 
 def _est_formateur(utilisateur):
     return (
         not utilisateur.is_staff
         and not utilisateur.is_superuser
-        and getattr(utilisateur, "role", None) is not None
-        and utilisateur.role.nom_role == Role.Nom.FORMATEUR
+        and possede_role_ou_fonction(utilisateur, Role.Nom.FORMATEUR)
     )
 
 
@@ -77,7 +84,8 @@ def espace_candidat(request):
         "ACCEPTEE": 3,
         "FORMATION": 4,
         "EVALUATION": 5,
-        "ADMIS": 6,
+        "LIBERE": 6,
+        "ADMIS": 7,
         "REFUSE": 2,
         "REORIENTE": 2,
     }
@@ -190,7 +198,7 @@ def liste_candidats(request):
 
     candidats = Candidat.objects.filter(lecteur__isnull=True)
     if _est_formateur(request.user):
-        candidats = candidats.filter(statut__in=("FORMATION", "ADMIS"))
+        candidats = candidats.filter(statut__in=("FORMATION", "LIBERE"))
 
     if recherche:
         candidats = candidats.filter(
@@ -221,7 +229,7 @@ def liste_candidats(request):
 def detail_candidat(request, candidat_id):
     candidat = get_object_or_404(Candidat, pk=candidat_id)
     if _est_formateur(request.user) and (
-        candidat.statut not in ("FORMATION", "ADMIS")
+        candidat.statut not in ("FORMATION", "LIBERE")
         or Lecteur.objects.filter(candidat=candidat).exists()
     ):
         messages.error(
@@ -266,6 +274,7 @@ def accepter_candidature(request, candidat_id):
         candidat.statut = "ACCEPTEE"
         candidat.motif_refus = ""
         candidat.save(update_fields=["statut", "motif_refus"])
+        envoyer_acceptation_candidature(candidat)
         messages.success(request, "La candidature a été acceptée.")
         return redirect("detail_candidat", candidat_id=candidat.pk)
     return render(request, "accepter_candidature.html", {"candidat": candidat})
@@ -322,10 +331,11 @@ def valider_pour_formation(request, candidat_id):
 @acces_requis("creation_lecteurs")
 def transformer_en_lecteur(request, candidat_id):
     candidat = get_object_or_404(Candidat, pk=candidat_id)
-    if candidat.statut != "ADMIS":
+    if candidat.statut != "LIBERE":
         messages.error(
             request,
-            "Seul un candidat admis après sa formation peut devenir lecteur.",
+            "Seul un candidat libéré après sa formation et en attente de "
+            "validation présidentielle peut devenir lecteur.",
         )
         return redirect("detail_candidat", candidat_id=candidat.pk)
 
@@ -342,11 +352,19 @@ def transformer_en_lecteur(request, candidat_id):
             lecteur.numero_lecteur = generer_numero_lecteur()
             lecteur.save()
             candidat.deja_lecteur = True
-            candidat.save(update_fields=["deja_lecteur"])
+            candidat.statut = "ADMIS"
+            candidat.save(update_fields=["deja_lecteur", "statut"])
             if candidat.utilisateur_id:
+                role_lecteur, _ = Role.objects.get_or_create(
+                    nom_role=Role.Nom.LECTEUR,
+                )
+                candidat.utilisateur.role = role_lecteur
                 candidat.utilisateur.is_active = True
                 candidat.utilisateur.actif = True
-                candidat.utilisateur.save(update_fields=["is_active", "actif"])
+                candidat.utilisateur.save(
+                    update_fields=["role", "is_active", "actif"]
+                )
+        envoyer_admission(candidat)
         messages.success(request, "Le candidat est maintenant enregistré comme lecteur.")
         if possede_acces(request.user, "lecteurs"):
             return redirect("liste_lecteurs")

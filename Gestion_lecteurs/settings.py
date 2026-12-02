@@ -18,6 +18,31 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def charger_configuration_locale():
+    """Charge .env sans dépendance externe, sans écraser l'environnement."""
+    fichier_env = BASE_DIR / ".env"
+    if not fichier_env.exists():
+        return
+
+    for ligne in fichier_env.read_text(encoding="utf-8-sig").splitlines():
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith("#") or "=" not in ligne:
+            continue
+        cle, valeur = ligne.split("=", 1)
+        cle = cle.strip()
+        valeur = valeur.strip()
+        if (
+            len(valeur) >= 2
+            and valeur[0] == valeur[-1]
+            and valeur[0] in ('"', "'")
+        ):
+            valeur = valeur[1:-1]
+        os.environ.setdefault(cle, valeur)
+
+
+charger_configuration_locale()
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
@@ -54,6 +79,7 @@ INSTALLED_APPS = [
     'messes.apps.MessesConfig',
     'notifications.apps.NotificationsConfig',
     'messagerie.apps.MessagerieConfig',
+    'discipline.apps.DisciplineConfig',
 ]
 
 MIDDLEWARE = [
@@ -79,6 +105,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'comptes.context_processors.droits_utilisateur',
+                'messagerie.context_processors.indicateurs_messagerie',
             ],
         },
     },
@@ -122,23 +149,30 @@ AUTH_USER_MODEL = 'comptes.Utilisateur'
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Kinshasa'
 
-# E-mail : en développement, les messages sont affichés dans la console.
-# Configurez les variables SMTP ci-dessous en production pour un envoi réel.
-EMAIL_BACKEND = os.getenv(
-    "DJANGO_EMAIL_BACKEND",
-    "django.core.mail.backends.console.EmailBackend",
-)
 EMAIL_HOST = os.getenv("DJANGO_EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("DJANGO_EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_TIMEOUT = int(os.getenv("DJANGO_EMAIL_TIMEOUT", "10"))
+EMAIL_BACKEND = os.getenv("DJANGO_EMAIL_BACKEND") or (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
+    else "django.core.mail.backends.console.EmailBackend"
+)
 DEFAULT_FROM_EMAIL = os.getenv(
     "DJANGO_DEFAULT_FROM_EMAIL",
     "Gestion des Lecteurs <noreply@example.com>",
 )
+
+# Source officielle des références liturgiques francophones. La zone romaine
+# est utilisée par défaut ; les particularités locales restent vérifiables via
+# la référence source conservée avec le calendrier.
+AELF_API_BASE_URL = os.getenv("AELF_API_BASE_URL", "https://api.aelf.org/v1")
+AELF_API_ZONE = os.getenv("AELF_API_ZONE", "romain")
+AELF_API_TIMEOUT = int(os.getenv("AELF_API_TIMEOUT", "8"))
 
 USE_I18N = True
 

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Sanction disciplinaire{% endblock %}
+
+{% block content %}
+<main class="app-discipline">
+    <header class="app-discipline__hero app-discipline__hero--compact app-discipline__hero--sanctions"><div><span class="app-discipline__eyebrow"><i class="bi bi-shield-exclamation"></i> Dossier disciplinaire</span><h1>{{ sanction.lecteur.candidat.nom }} {{ sanction.lecteur.candidat.post_nom }} {{ sanction.lecteur.candidat.prenom }}</h1><p>{{ sanction.get_type_sanction_display }} · décision du {{ sanction.date_decision|date:'d/m/Y' }}</p></div><span class="app-discipline__hero-status app-discipline__badge--{{ sanction.statut|lower }}">{{ sanction.get_statut_display }}</span></header>
+    {% include 'discipline/_navigation.html' %}
+    {% if sanction.statut == 'EN_ATTENTE' and peut_valider %}
+        <section class="app-discipline__decision-box">
+            <div><i class="bi bi-hourglass-split" aria-hidden="true"></i><span><strong>Décision présidentielle requise</strong><small>Vérifiez les faits et la base réglementaire avant de valider ou de rejeter cette sanction grave.</small></span></div>
+            <div class="app-discipline__decision-actions">
+                <form method="post" action="{% url 'valider_sanction' sanction.pk %}" data-confirm="Cette sanction sera validée et le lecteur concerné sera notifié." data-confirm-title="Valider la sanction" data-confirm-label="Valider et notifier">{% csrf_token %}<input type="text" name="commentaire" aria-label="Commentaire de validation" placeholder="Commentaire facultatif"><button class="btn btn-success" type="submit"><i class="bi bi-check-circle"></i> Valider et notifier</button></form>
+                <form method="post" action="{% url 'rejeter_sanction' sanction.pk %}" data-confirm="La proposition de sanction sera rejetée et cette décision restera dans l’historique." data-confirm-title="Rejeter la sanction" data-confirm-label="Confirmer le rejet">{% csrf_token %}<input type="text" name="commentaire" required aria-label="Motif du rejet" placeholder="Motif obligatoire du rejet"><button class="btn btn-outline-danger" type="submit"><i class="bi bi-x-circle"></i> Rejeter</button></form>
+            </div>
+        </section>
+    {% elif sanction.statut == 'ACTIVE' and peut_gerer %}
+        {% if not sanction.est_grave or peut_valider %}
+            <section class="app-discipline__decision-box app-discipline__decision-box--lift">
+                <div><i class="bi bi-shield-check" aria-hidden="true"></i><span><strong>Sanction actuellement active</strong><small>Une levée doit être motivée et restera enregistrée dans l’historique du dossier.</small></span></div>
+                <form method="post" action="{% url 'lever_sanction' sanction.pk %}" data-confirm="La sanction cessera d’être active. Le motif restera enregistré dans l’historique." data-confirm-title="Lever la sanction" data-confirm-label="Confirmer la levée">{% csrf_token %}<input type="text" name="motif_levee" required aria-label="Motif de la levée" placeholder="Motif obligatoire de la levée"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-unlock"></i> Lever la sanction</button></form>
+            </section>
+        {% endif %}
+    {% endif %}
+    <div class="app-discipline__detail-grid">
+        <article class="app-discipline__document app-discipline__case"><header><div><span>Motif de la sanction</span><h2>{{ sanction.motif }}</h2></div><b><i class="bi bi-shield-exclamation"></i></b></header><section><h3>Faits constatés</h3>{{ sanction.faits|linebreaks }}</section><section><h3>Base réglementaire</h3><p><a href="{% url 'detail_reglement' sanction.reglement.pk %}">{{ sanction.reglement }}</a>{% if sanction.article_reference %} · {{ sanction.article_reference }}{% endif %}</p></section>{% if sanction.piece_jointe %}<a class="btn btn-outline-primary" href="{{ sanction.piece_jointe.url }}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> Ouvrir la pièce justificative</a>{% endif %}</article>
+        <aside class="app-discipline__side"><section><h2>Décision</h2><dl><div><dt>Nature</dt><dd>{{ sanction.get_type_sanction_display }}</dd></div><div><dt>Statut</dt><dd>{{ sanction.get_statut_display }}</dd></div><div><dt>Prise d’effet</dt><dd>{{ sanction.date_debut|date:'d/m/Y' }}</dd></div><div><dt>Fin prévue</dt><dd>{{ sanction.date_fin|date:'d/m/Y'|default:'—' }}</dd></div><div><dt>Décidée par</dt><dd>{% if sanction.decidee_par %}{{ sanction.decidee_par.get_full_name|default:sanction.decidee_par.username }}{% else %}—{% endif %}</dd></div><div><dt>Validée par</dt><dd>{% if sanction.validee_par %}{{ sanction.validee_par.get_full_name|default:sanction.validee_par.username }}{% else %}En attente{% endif %}</dd></div>{% if sanction.date_levee %}<div><dt>Levée le</dt><dd>{{ sanction.date_levee|date:'d/m/Y à H:i' }}</dd></div><div><dt>Motif de levée</dt><dd>{{ sanction.motif_levee }}</dd></div>{% endif %}</dl></section><section><h2>Historique</h2><ol class="app-discipline__timeline">{% for evenement in sanction.evenements.all %}<li><i class="bi bi-circle-fill"></i><div><strong>{{ evenement.get_action_display }}</strong><span>{{ evenement.date_evenement|date:'d/m/Y à H:i' }}</span><p>{{ evenement.commentaire }}</p></div></li>{% empty %}<li><div><p>Aucun événement enregistré.</p></div></li>{% endfor %}</ol></section></aside>
+    </div>
+</main>
+{% endblock %}

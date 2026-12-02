@@ -1,7 +1,220 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Ajouter une messe{% endblock %}
 
 {% block content %}
-<div class="app-dashboard"><div class="app-dashboard__main" style="margin-left: 0;"><header class="app-dashboard__topbar"><p class="app-dashboard__page-title"><i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>Ajouter une messe</p><a class="btn btn-outline-primary" href="{% url 'liste_messes' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour</a></header><main class="app-dashboard__content"><section class="app-candidate-form app-mass-form"><header class="app-candidate-form__heading"><p class="app-mass-form__eyebrow"><i class="bi bi-cross" aria-hidden="true"></i> Planification liturgique</p><h1>Planifier une messe</h1><p class="app-candidate-form__breadcrumb">Accueil <span class="mx-1">›</span> <a href="{% url 'liste_messes' %}" class="text-decoration-none">Messes</a> <span class="mx-1">›</span> <strong>Ajouter</strong></p></header><form method="post" class="app-candidate-form__panel" novalidate>{% csrf_token %}{{ form.non_field_errors }}<section class="app-candidate-form__section"><div class="app-mass-form__section-heading"><span aria-hidden="true"><i class="bi bi-calendar2-check"></i></span><div><h2 class="app-candidate-form__section-title">Informations de la messe</h2><p>Les règles de nombre de lecteurs sont contrôlées automatiquement selon le type de célébration.</p></div></div><div class="row g-3"><div class="col-md-6 app-candidate-form__field">{{ form.type_messe.label_tag }}{{ form.type_messe }}{{ form.type_messe.errors }}</div><div class="col-md-6 app-candidate-form__field">{{ form.lieu.label_tag }}{{ form.lieu }}{{ form.lieu.errors }}</div><div class="col-md-4 app-candidate-form__field">{{ form.date_messe.label_tag }}{{ form.date_messe }}{{ form.date_messe.errors }}</div><div class="col-md-4 app-candidate-form__field">{{ form.heure_debut.label_tag }}{{ form.heure_debut }}{{ form.heure_debut.errors }}</div><div class="col-md-4 app-candidate-form__field">{{ form.heure_fin.label_tag }}{{ form.heure_fin }}{{ form.heure_fin.errors }}</div><div class="col-md-6 app-candidate-form__field">{{ form.nombre_lecteurs_requis.label_tag }}{{ form.nombre_lecteurs_requis }}{{ form.nombre_lecteurs_requis.help_text }}{{ form.nombre_lecteurs_requis.errors }}</div><div class="col-12 app-candidate-form__field">{{ form.description.label_tag }}{{ form.description }}{{ form.description.errors }}</div></div></section><footer class="app-candidate-form__actions"><a class="btn btn-outline-secondary" href="{% url 'liste_messes' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer la messe</button></footer></form></section></main></div></div>
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title">
+                <i class="bi bi-calendar-plus me-2" aria-hidden="true"></i>
+                Ajouter une messe
+            </p>
+            <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+                Retour
+            </a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-candidate-form app-mass-form">
+                <header class="app-candidate-form__heading">
+                    <p class="app-mass-form__eyebrow">
+                        <i class="bi bi-cross" aria-hidden="true"></i>
+                        Planification liturgique
+                    </p>
+                    <h1>Planifier une messe</h1>
+                    <p class="app-candidate-form__breadcrumb">
+                        Accueil <span class="mx-1">›</span>
+                        <a href="{% url 'liste_messes' %}" class="text-decoration-none">Messes</a>
+                        <span class="mx-1">›</span> <strong>Ajouter</strong>
+                    </p>
+                </header>
+
+                <form method="post" class="app-candidate-form__panel" novalidate>
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+
+                    <section class="app-candidate-form__section">
+                        <div class="app-mass-form__section-heading">
+                            <span aria-hidden="true">
+                                <i class="bi bi-calendar2-check"></i>
+                            </span>
+                            <div>
+                                <h2 class="app-candidate-form__section-title">
+                                    Informations de la messe
+                                </h2>
+                                <p>
+                                    Sélectionnez une date pour afficher automatiquement
+                                    la célébration et les lectures liturgiques.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6 app-candidate-form__field">
+                                {{ form.type_messe.label_tag }}
+                                {{ form.type_messe }}
+                                {{ form.type_messe.errors }}
+                            </div>
+                            <div class="col-md-6 app-candidate-form__field">
+                                {{ form.lieu.label_tag }}
+                                {{ form.lieu }}
+                                {{ form.lieu.errors }}
+                            </div>
+                            <div class="col-md-4 app-candidate-form__field">
+                                {{ form.date_messe.label_tag }}
+                                {{ form.date_messe }}
+                                {{ form.date_messe.errors }}
+                            </div>
+                            <div class="col-md-4 app-candidate-form__field">
+                                {{ form.heure_debut.label_tag }}
+                                {{ form.heure_debut }}
+                                {{ form.heure_debut.errors }}
+                            </div>
+                            <div class="col-md-4 app-candidate-form__field">
+                                {{ form.heure_fin.label_tag }}
+                                {{ form.heure_fin }}
+                                {{ form.heure_fin.errors }}
+                            </div>
+                            <div class="col-md-6 app-candidate-form__field">
+                                {{ form.nombre_lecteurs_requis.label_tag }}
+                                {{ form.nombre_lecteurs_requis }}
+                                {{ form.nombre_lecteurs_requis.help_text }}
+                                {{ form.nombre_lecteurs_requis.errors }}
+                            </div>
+                            <div class="col-12 app-candidate-form__field">
+                                {{ form.description.label_tag }}
+                                {{ form.description }}
+                                {{ form.description.errors }}
+                            </div>
+                        </div>
+                    </section>
+
+                    <section
+                        class="app-liturgical-preview"
+                        id="app-liturgical-preview"
+                        data-url="{% url 'informations_liturgiques_date' %}"
+                        aria-live="polite"
+                        aria-busy="false"
+                    >
+                        <header class="app-liturgical-preview__header">
+                            <span class="app-liturgical-preview__icon" aria-hidden="true">
+                                <i class="bi bi-book"></i>
+                            </span>
+                            <div>
+                                <p class="app-liturgical-preview__eyebrow">
+                                    Calendrier liturgique
+                                </p>
+                                <h2>Lectures du jour</h2>
+                            </div>
+                            <span
+                                class="app-liturgical-preview__color"
+                                id="app-liturgical-color"
+                                hidden
+                            ></span>
+                        </header>
+
+                        <div
+                            class="app-liturgical-preview__state"
+                            id="app-liturgical-preview-status"
+                            data-liturgical-state="idle"
+                        >
+                            <i class="bi bi-calendar3" aria-hidden="true"></i>
+                            <p>
+                                Choisissez la date de la messe pour consulter
+                                les informations liturgiques disponibles.
+                            </p>
+                        </div>
+
+                        <div
+                            class="app-liturgical-preview__state"
+                            data-liturgical-state="loading"
+                            hidden
+                        >
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <p>Recherche de la célébration et des lectures…</p>
+                        </div>
+
+                        <div
+                            class="app-liturgical-preview__state app-liturgical-preview__state--empty"
+                            data-liturgical-state="empty"
+                            hidden
+                        >
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <p data-liturgical-empty-message>
+                                Aucune donnée liturgique n’est disponible pour cette date.
+                            </p>
+                        </div>
+
+                        <div
+                            class="app-liturgical-preview__content"
+                            data-liturgical-state="content"
+                            hidden
+                        >
+                            <div class="app-liturgical-preview__summary">
+                                <div class="app-liturgical-preview__celebration">
+                                    <p>Célébration</p>
+                                    <h3 data-liturgical-name></h3>
+                                    <span data-liturgical-rank></span>
+                                </div>
+                                <dl class="app-liturgical-preview__metadata">
+                                    <div>
+                                        <dt>Temps liturgique</dt>
+                                        <dd data-liturgical-season></dd>
+                                    </div>
+                                    <div>
+                                        <dt>Cycle</dt>
+                                        <dd data-liturgical-cycle></dd>
+                                    </div>
+                                    <div>
+                                        <dt>Type</dt>
+                                        <dd data-liturgical-type></dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <div
+                                class="app-liturgical-preview__readings"
+                                data-liturgical-readings
+                            ></div>
+
+                            <footer class="app-liturgical-preview__source">
+                                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                                <span>Source vérifiée :</span>
+                                <a
+                                    data-liturgical-source
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    hidden
+                                ></a>
+                            </footer>
+                        </div>
+                    </section>
+
+                    <noscript>
+                        <div class="alert alert-info mt-3">
+                            Les lectures seront associées automatiquement lors
+                            de l’enregistrement. Activez JavaScript pour les
+                            prévisualiser avant de valider le formulaire.
+                        </div>
+                    </noscript>
+
+                    <footer class="app-candidate-form__actions">
+                        <a class="btn btn-outline-secondary" href="{% url 'liste_messes' %}">
+                            Annuler
+                        </a>
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>
+                            Enregistrer la messe
+                        </button>
+                    </footer>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="{% static 'js/calendrier-liturgique.js' %}" defer></script>
 {% endblock %}

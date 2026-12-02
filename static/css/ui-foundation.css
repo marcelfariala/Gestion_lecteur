@@ -1,0 +1,408 @@
+/*
+ * Socle d'interface commun.
+ * Les classes ui-* sont volontairement indépendantes des écrans métier afin
+ * de permettre leur adoption progressive sans modifier les règles existantes.
+ */
+
+:root {
+    --ui-primary: #075ee9;
+    --ui-primary-dark: #0648b4;
+    --ui-navy: #071f49;
+    --ui-text: #172b4d;
+    --ui-muted: #65758b;
+    --ui-border: #dce5f0;
+    --ui-surface: #ffffff;
+    --ui-surface-soft: #f6f9fd;
+    --ui-success: #16834a;
+    --ui-warning: #a86508;
+    --ui-danger: #b42335;
+    --ui-radius-sm: .6rem;
+    --ui-radius: .9rem;
+    --ui-radius-lg: 1.15rem;
+    --ui-shadow-sm: 0 .35rem 1rem rgba(21, 52, 91, .07);
+    --ui-shadow: 0 .8rem 2.2rem rgba(21, 52, 91, .1);
+    --ui-focus: 0 0 0 .2rem rgba(7, 94, 233, .2);
+    --ui-motion: 180ms ease;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body.ui-navigation-locked {
+    overflow: hidden;
+}
+
+.ui-content-anchor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.ui-skip-link {
+    position: fixed;
+    z-index: 2000;
+    top: .75rem;
+    left: .75rem;
+    padding: .7rem 1rem;
+    border-radius: var(--ui-radius-sm);
+    color: #fff;
+    background: var(--ui-navy);
+    box-shadow: var(--ui-shadow);
+    font-size: .85rem;
+    font-weight: 750;
+    text-decoration: none;
+    transform: translateY(-160%);
+    transition: transform var(--ui-motion);
+}
+
+.ui-skip-link:focus {
+    color: #fff;
+    transform: translateY(0);
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ui-primary) !important;
+    outline-offset: 2px;
+    box-shadow: var(--ui-focus);
+}
+
+:where(.btn, .form-control, .form-select) {
+    transition: border-color var(--ui-motion), box-shadow var(--ui-motion), background-color var(--ui-motion), color var(--ui-motion), transform var(--ui-motion);
+}
+
+:where(.btn):not(:disabled):active {
+    transform: translateY(1px);
+}
+
+.ui-page-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.ui-page-heading h1 {
+    margin: 0;
+    color: var(--ui-text);
+    font-size: clamp(1.45rem, 2.4vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -.025em;
+}
+
+.ui-page-heading p {
+    margin: .3rem 0 0;
+    color: var(--ui-muted);
+}
+
+.ui-card {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-sm);
+}
+
+/* Notifications Django transformées en toasts accessibles. */
+.ui-toast-region {
+    position: fixed;
+    z-index: 1900;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    width: min(25rem, calc(100vw - 2rem));
+    gap: .65rem;
+    pointer-events: none;
+}
+
+.ui-toast {
+    display: grid;
+    width: 100%;
+    max-width: none;
+    grid-template-columns: 2.45rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    padding: .7rem;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-left: .25rem solid var(--ui-primary);
+    border-radius: var(--ui-radius);
+    background: rgba(255, 255, 255, .98);
+    box-shadow: var(--ui-shadow);
+    pointer-events: auto;
+    backdrop-filter: blur(12px);
+}
+
+.ui-toast__icon {
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    place-items: center;
+    border-radius: .7rem;
+    color: var(--ui-primary);
+    background: #e8f1ff;
+    font-size: 1rem;
+}
+
+.ui-toast .toast-body {
+    display: grid;
+    gap: .1rem;
+    min-width: 0;
+    padding: 0;
+}
+
+.ui-toast .toast-body strong {
+    color: var(--ui-text);
+    font-size: .78rem;
+}
+
+.ui-toast .toast-body span {
+    color: var(--ui-muted);
+    font-size: .76rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.ui-toast .btn-close {
+    margin: 0;
+    padding: .55rem;
+    font-size: .68rem;
+}
+
+.ui-toast--success {
+    border-left-color: var(--ui-success);
+}
+
+.ui-toast--success .ui-toast__icon {
+    color: var(--ui-success);
+    background: #e6f6ed;
+}
+
+.ui-toast--warning {
+    border-left-color: var(--ui-warning);
+}
+
+.ui-toast--warning .ui-toast__icon {
+    color: var(--ui-warning);
+    background: #fff2d9;
+}
+
+.ui-toast--error,
+.ui-toast--danger {
+    border-left-color: var(--ui-danger);
+}
+
+.ui-toast--error .ui-toast__icon,
+.ui-toast--danger .ui-toast__icon {
+    color: var(--ui-danger);
+    background: #ffe8eb;
+}
+
+/* Fenêtre de confirmation commune, activée par l'attribut data-confirm. */
+.ui-confirm-modal .modal-content {
+    position: relative;
+    padding: 1.4rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: 0 1.5rem 4rem rgba(4, 24, 55, .22);
+    text-align: center;
+}
+
+.ui-confirm-modal__icon {
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: 0 auto .9rem;
+    place-items: center;
+    border-radius: 1rem;
+    color: var(--ui-danger);
+    background: #ffe8eb;
+    font-size: 1.35rem;
+}
+
+.ui-confirm-modal--primary .ui-confirm-modal__icon {
+    color: var(--ui-primary);
+    background: #e8f1ff;
+}
+
+.ui-confirm-modal--success .ui-confirm-modal__icon {
+    color: var(--ui-success);
+    background: #e6f6ed;
+}
+
+.ui-confirm-modal--warning .ui-confirm-modal__icon {
+    color: var(--ui-warning);
+    background: #fff2d9;
+}
+
+.ui-confirm-modal .modal-body {
+    padding: 0;
+}
+
+.ui-confirm-modal .modal-title {
+    color: var(--ui-text);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.ui-confirm-modal .modal-body p {
+    margin: .45rem 0 0;
+    color: var(--ui-muted);
+    font-size: .8rem;
+    line-height: 1.55;
+}
+
+.ui-confirm-modal .modal-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .65rem;
+    margin-top: 1.15rem;
+    padding: 0;
+    border: 0;
+}
+
+.ui-confirm-modal .modal-footer .btn {
+    min-height: 2.7rem;
+    margin: 0;
+    border-radius: var(--ui-radius-sm);
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+/* Fondation des tableaux-cartes. L'activation sera faite écran par écran. */
+.ui-table-cards td::before {
+    content: none;
+}
+
+@media (max-width: 991.98px) {
+    .app-dashboard__sidebar {
+        z-index: 1040;
+    }
+
+    .app-dashboard__backdrop {
+        z-index: 1035 !important;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .ui-page-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .ui-page-heading__actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .6rem;
+    }
+
+    .ui-page-heading__actions .btn {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ui-table-cards {
+        display: block;
+        border: 0;
+    }
+
+    .ui-table-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .ui-table-cards tbody,
+    .ui-table-cards tr,
+    .ui-table-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    .ui-table-cards tbody {
+        display: grid;
+        gap: .75rem;
+    }
+
+    .ui-table-cards tr {
+        overflow: hidden;
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+        background: var(--ui-surface);
+        box-shadow: var(--ui-shadow-sm);
+    }
+
+    .ui-table-cards td {
+        display: grid;
+        grid-template-columns: minmax(6.5rem, .8fr) minmax(0, 1.2fr);
+        gap: .75rem;
+        align-items: center;
+        padding: .7rem .85rem !important;
+        border: 0 !important;
+        border-bottom: 1px solid #edf1f6 !important;
+        text-align: right;
+        white-space: normal !important;
+    }
+
+    .ui-table-cards td:last-child {
+        border-bottom: 0 !important;
+    }
+
+    .ui-table-cards td::before {
+        content: attr(data-label);
+        color: var(--ui-muted);
+        font-size: .68rem;
+        font-weight: 750;
+        letter-spacing: .02em;
+        text-align: left;
+        text-transform: uppercase;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .ui-toast-region {
+        top: .65rem;
+        right: .65rem;
+        width: calc(100vw - 1.3rem);
+    }
+
+    .ui-confirm-modal .modal-dialog {
+        margin: .75rem;
+    }
+
+    .ui-confirm-modal .modal-footer,
+    .ui-page-heading__actions {
+        grid-template-columns: 1fr;
+    }
+
+    .ui-table-cards td {
+        grid-template-columns: 1fr;
+        gap: .25rem;
+        text-align: left;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

@@ -1,36 +1,150 @@
 {% extends 'base.html' %}
 
-{% block title %}Rapports PDF{% endblock %}
+{% block title %}Centre de rapports{% endblock %}
 
 {% block content %}
 <div class="app-dashboard">
     <div class="app-dashboard__main" style="margin-left: 0;">
         <header class="app-dashboard__topbar">
-            <p class="app-dashboard__page-title"><i class="bi bi-file-earmark-bar-graph me-2" aria-hidden="true"></i>Rapports PDF</p>
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+            <div>
+                <span class="app-report-hub__top-label"><i class="bi bi-folder2-open" aria-hidden="true"></i> Documents institutionnels</span>
+                <p class="app-dashboard__page-title">Centre de rapports</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary" href="{% url 'statistiques' %}"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i> Statistiques</a>
+                <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
+            </div>
         </header>
 
         <main class="app-dashboard__content">
-            <section class="app-formations app-reports">
-                <header class="app-formations__heading">
+            <section class="app-report-hub">
+                <header class="app-report-hub__hero">
                     <div>
-                        <p class="app-reports__eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Documents officiels</p>
-                        <h1>Rapports disponibles</h1>
-                        <p class="app-formations__breadcrumb">Téléchargez les documents générés à partir des données actuelles.</p>
+                        <p class="app-report-hub__eyebrow"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> Éditions officielles</p>
+                        <h1>Des rapports propres, fiables et prêts à partager</h1>
+                        <p>Générez des documents actualisés avec une mise en page institutionnelle, une synthèse chiffrée et des tableaux paginés.</p>
+                        <div>
+                            <span><i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i> Format PDF</span>
+                            <span><i class="bi bi-clock-history" aria-hidden="true"></i> Données en temps réel</span>
+                            <span><i class="bi bi-calendar3" aria-hidden="true"></i> {{ date_generation|date:"d F Y" }}</span>
+                        </div>
                     </div>
+                    <div class="app-report-hub__seal" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i><span>Commission<br>des Lecteurs</span></div>
                 </header>
 
-                <section class="app-reports__grid" aria-label="Rapports disponibles">
-                    <article class="app-reports__card">
-                        <span class="app-reports__icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf"></i></span>
-                        <div class="app-reports__content">
-                            <span class="app-reports__label">PDF prêt à générer</span>
-                            <h2>Rapport des candidats</h2>
-                            <p>Liste des candidats avec leurs coordonnées, leur statut et leur date d’inscription.</p>
-                            <span class="app-reports__meta"><i class="bi bi-database me-1" aria-hidden="true"></i>Données mises à jour au moment du téléchargement</span>
-                        </div>
-                        <a class="btn btn-primary app-reports__download" href="{% url 'rapport_candidats_pdf' %}"><i class="bi bi-download me-1" aria-hidden="true"></i>Télécharger le PDF</a>
-                    </article>
+                <section class="row g-3 mb-3" aria-label="Résumé des données documentaires">
+                    <div class="col-4">
+                        <article class="app-report-hub__summary"><span><i class="bi bi-people-fill" aria-hidden="true"></i></span><div><strong>{{ total_candidats }}</strong><p>Candidats</p></div></article>
+                    </div>
+                    <div class="col-4">
+                        <article class="app-report-hub__summary app-report-hub__summary--readers"><span><i class="bi bi-person-badge-fill" aria-hidden="true"></i></span><div><strong>{{ total_lecteurs }}</strong><p>Lecteurs</p></div></article>
+                    </div>
+                    <div class="col-4">
+                        <article class="app-report-hub__summary app-report-hub__summary--attendance"><span><i class="bi bi-person-check-fill" aria-hidden="true"></i></span><div><strong>{{ total_presences }}</strong><p>Pointages</p></div></article>
+                    </div>
+                </section>
+
+                <section class="app-report-hub__section" aria-labelledby="rapports-generaux">
+                    <header class="app-report-hub__section-heading">
+                        <div><span><i class="bi bi-collection-fill" aria-hidden="true"></i></span><section><h2 id="rapports-generaux">Rapports généraux</h2><p>Documents administratifs générés à partir des données actuelles</p></section></div>
+                        <small>5 documents disponibles</small>
+                    </header>
+
+                    <div class="app-report-hub__grid">
+                        <article class="app-report-hub__card app-report-hub__card--candidates">
+                            <header><span><i class="bi bi-person-lines-fill" aria-hidden="true"></i></span><small>Admission</small></header>
+                            <div>
+                                <span class="app-report-hub__format"><i class="bi bi-filetype-pdf" aria-hidden="true"></i> PDF</span>
+                                <h3>Rapport des candidats</h3>
+                                <p>État consolidé des candidatures, coordonnées, statuts et dates d’inscription.</p>
+                                <ul>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Synthèse par statut</li>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Liste détaillée et paginée</li>
+                                </ul>
+                            </div>
+                            <footer><span><strong>{{ total_candidats }}</strong> dossier{{ total_candidats|pluralize }}</span><a href="{% url 'rapport_candidats_pdf' %}"><i class="bi bi-download" aria-hidden="true"></i> Télécharger</a></footer>
+                        </article>
+
+                        <article class="app-report-hub__card app-report-hub__card--readers">
+                            <header><span><i class="bi bi-person-vcard-fill" aria-hidden="true"></i></span><small>Registre</small></header>
+                            <div>
+                                <span class="app-report-hub__format"><i class="bi bi-filetype-pdf" aria-hidden="true"></i> PDF</span>
+                                <h3>Registre des lecteurs</h3>
+                                <p>Répertoire officiel avec matricules, niveaux, statuts et dates d’intégration.</p>
+                                <ul>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Effectifs par situation</li>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Informations administratives</li>
+                                </ul>
+                            </div>
+                            <footer><span><strong>{{ total_lecteurs }}</strong> lecteur{{ total_lecteurs|pluralize }}</span><a href="{% url 'rapport_lecteurs_pdf' %}"><i class="bi bi-download" aria-hidden="true"></i> Télécharger</a></footer>
+                        </article>
+
+                        <article class="app-report-hub__card app-report-hub__card--attendance">
+                            <header><span><i class="bi bi-clipboard2-data-fill" aria-hidden="true"></i></span><small>Assiduité</small></header>
+                            <div>
+                                <span class="app-report-hub__format"><i class="bi bi-filetype-pdf" aria-hidden="true"></i> PDF</span>
+                                <h3>Synthèse d’assiduité</h3>
+                                <p>Présences, absences, excuses et taux individuel pour chaque lecteur.</p>
+                                <ul>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Taux global d’assiduité</li>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Analyse lecteur par lecteur</li>
+                                </ul>
+                            </div>
+                            <footer><span><strong>{{ total_presences }}</strong> pointage{{ total_presences|pluralize }}</span><a href="{% url 'rapport_assiduite_pdf' %}"><i class="bi bi-download" aria-hidden="true"></i> Télécharger</a></footer>
+                        </article>
+
+                        <article class="app-report-hub__card app-report-hub__card--readers">
+                            <header><span><i class="bi bi-people-fill" aria-hidden="true"></i></span><small>Pilotage</small></header>
+                            <div>
+                                <span class="app-report-hub__format"><i class="bi bi-filetype-pdf" aria-hidden="true"></i> PDF</span>
+                                <h3>État du groupe</h3>
+                                <p>Vue d’ensemble des recrutements, de l’effectif actuel et des lecteurs actifs.</p>
+                                <ul>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Recrutements de l’année</li>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Situation de chaque lecteur</li>
+                                </ul>
+                            </div>
+                            <footer><span><strong>{{ total_lecteurs }}</strong> lecteur{{ total_lecteurs|pluralize }}</span><a href="{% url 'rapport_etat_groupe_pdf' %}"><i class="bi bi-download" aria-hidden="true"></i> Télécharger</a></footer>
+                        </article>
+
+                        <article class="app-report-hub__card app-report-hub__card--attendance">
+                            <header><span><i class="bi bi-person-check-fill" aria-hidden="true"></i></span><small>Suivi actif</small></header>
+                            <div>
+                                <span class="app-report-hub__format"><i class="bi bi-filetype-pdf" aria-hidden="true"></i> PDF</span>
+                                <h3>Lecteurs actifs : présence et cotisations</h3>
+                                <p>Suivi par lecteur actif des présences, absences, excuses et montants cotisés.</p>
+                                <ul>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Taux individuel de présence</li>
+                                    <li><i class="bi bi-check2" aria-hidden="true"></i> Totaux CDF et USD séparés</li>
+                                </ul>
+                            </div>
+                            <footer><span>Données actualisées</span><a href="{% url 'rapport_lecteurs_actifs_pdf' %}"><i class="bi bi-download" aria-hidden="true"></i> Télécharger</a></footer>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="row g-3">
+                    <div class="col-12 col-lg-7">
+                        <article class="app-report-hub__financial">
+                            <span><i class="bi bi-bank2" aria-hidden="true"></i></span>
+                            <div>
+                                <small>Comptabilité et trésorerie</small>
+                                <h2>Rapports financiers</h2>
+                                <p>Accédez aux états financiers, rapports de trésorerie et exports Excel avec filtres par période et devise.</p>
+                            </div>
+                            <a href="{% url 'centre_rapports_financiers' %}">Ouvrir le centre financier <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        </article>
+                    </div>
+                    <div class="col-12 col-lg-5">
+                        <article class="app-report-hub__quality">
+                            <div><span><i class="bi bi-shield-check" aria-hidden="true"></i></span><section><h2>Qualité documentaire</h2><p>Chaque PDF comprend :</p></section></div>
+                            <ul>
+                                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> En-tête institutionnel</li>
+                                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Date et auteur de génération</li>
+                                <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Numérotation automatique des pages</li>
+                            </ul>
+                        </article>
+                    </div>
                 </section>
             </section>
         </main>

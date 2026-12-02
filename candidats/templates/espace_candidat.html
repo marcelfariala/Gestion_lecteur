@@ -7,7 +7,7 @@
 <div class="app-candidate-portal">
     <aside class="app-candidate-portal__sidebar" aria-label="Navigation de l'espace candidat">
         <a class="app-candidate-portal__brand" href="{% url 'espace_candidat' %}">
-            <span><i class="bi bi-church" aria-hidden="true"></i></span>
+            <span><img class="app-official-logo" src="{% static 'images/logo-cathedrale.jpeg' %}" alt="Logo de la Cathédrale Notre-Dame du Congo"></span>
             <strong>Gestion des<br>Lecteurs</strong>
             <small>Cathédrale Notre-Dame<br>du Congo</small>
         </a>
@@ -18,7 +18,7 @@
         </div>
 
         <nav class="app-candidate-portal__nav" aria-label="Menu candidat">
-            <a class="app-candidate-portal__nav-link app-candidate-portal__nav-link--active" href="{% url 'espace_candidat' %}"><i class="bi bi-house-door-fill" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="app-candidate-portal__nav-link app-candidate-portal__nav-link--active" href="{% url 'espace_candidat' %}"><i class="bi bi-house-door-fill" aria-hidden="true"></i> Accueil</a>
             <a class="app-candidate-portal__nav-link" href="#etapes"><i class="bi bi-clipboard2-check" aria-hidden="true"></i> Statut de ma candidature</a>
             <a class="app-candidate-portal__nav-link" href="#formation"><i class="bi bi-book" aria-hidden="true"></i> Programme de formation</a>
             <a class="app-candidate-portal__nav-link" href="{% url 'dossier_candidat' %}"><i class="bi bi-folder2-open" aria-hidden="true"></i> Documents demandés</a>
@@ -62,7 +62,7 @@
                     <p class="app-candidate-portal__notice"><i class="bi bi-info-circle" aria-hidden="true"></i> Vous serez informé à chaque avancée de votre dossier.</p>
                 </article>
 
-                <article class="app-candidate-portal__panel app-candidate-portal__panel--personal"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-person" aria-hidden="true"></i> Informations personnelles</h2><a href="{% url 'profil_candidat' %}">Modifier <i class="bi bi-pencil-square" aria-hidden="true"></i></a></div><dl class="app-candidate-portal__details"><dt>Nom complet</dt><dd>{{ candidat }}</dd><dt>Date de naissance</dt><dd>{{ candidat.date_naissance|date:"d/m/Y" }}</dd><dt>Sexe</dt><dd>{{ candidat.get_sexe_display }}</dd><dt>Téléphone</dt><dd>{{ candidat.telephone }}</dd><dt>Adresse</dt><dd>{{ candidat.adresse }}</dd><dt>E-mail</dt><dd>{{ candidat.email|default:"—" }}</dd><dt>Dossier déposé</dt><dd>{{ candidat.date_inscription|date:"d/m/Y" }}</dd></dl><a class="app-candidate-portal__outline-action" href="{% url 'profil_candidat' %}"><i class="bi bi-person-gear" aria-hidden="true"></i> Mettre à jour mes informations</a></article>
+                <article class="app-candidate-portal__panel app-candidate-portal__panel--personal"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-person" aria-hidden="true"></i> Informations personnelles</h2><a href="{% url 'profil_candidat' %}">Modifier <i class="bi bi-pencil-square" aria-hidden="true"></i></a></div><dl class="app-candidate-portal__details"><dt>Nom complet</dt><dd>{{ candidat }}</dd><dt>Date de naissance</dt><dd>{{ candidat.date_naissance|date:"d/m/Y" }}</dd><dt>Sexe</dt><dd>{{ candidat.get_sexe_display }}</dd><dt>Téléphone</dt><dd>{{ candidat.telephone }}</dd><dt>Adresse</dt><dd>{{ candidat.adresse }}</dd><dt>Commune</dt><dd>{{ candidat.commune|default:"—" }}</dd><dt>E-mail</dt><dd>{{ candidat.email|default:"—" }}</dd><dt>Dossier déposé</dt><dd>{{ candidat.date_inscription|date:"d/m/Y" }}</dd></dl><a class="app-candidate-portal__outline-action" href="{% url 'profil_candidat' %}"><i class="bi bi-person-gear" aria-hidden="true"></i> Mettre à jour mes informations</a></article>
 
                 <article class="app-candidate-portal__panel app-candidate-portal__panel--documents"><div class="app-candidate-portal__panel-title"><h2><i class="bi bi-folder2-open" aria-hidden="true"></i> Documents demandés</h2><a href="{% url 'dossier_candidat' %}">Voir tout <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><ul class="app-candidate-portal__documents">{% for document in documents %}<li><span><i class="bi {% if document.fichier %}bi-file-earmark-check{% else %}bi-file-earmark-x{% endif %}" aria-hidden="true"></i></span><div><strong>{{ document.libelle }}</strong><small>{% if document.fichier %}Document déposé{% else %}Document manquant{% endif %}</small></div><b class="{% if document.fichier %}is-received{% else %}is-missing{% endif %}">{% if document.fichier %}Reçu{% else %}Manquant{% endif %}</b>{% if document.fichier %}<a href="{{ document.fichier.url }}" target="_blank" rel="noopener" aria-label="Ouvrir {{ document.libelle }}"><i class="bi bi-download" aria-hidden="true"></i></a>{% endif %}</li>{% endfor %}</ul>{% if documents_manquants %}<p class="app-candidate-portal__document-alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Veuillez compléter les documents manquants.</p>{% endif %}</article>
 

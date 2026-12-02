@@ -6,7 +6,7 @@
 <main class="container py-4 py-lg-5 app-financial-history">
     <header class="app-financial-history__hero d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
         <div><p class="app-financial-history__eyebrow"><i class="bi bi-clock-history" aria-hidden="true"></i> Trésorerie</p><h1 class="h3 mb-1">Historique financier</h1><p class="mb-0">Traçabilité en lecture seule des opérations enregistrées et de leurs modifications.</p></div>
-        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
     </header>
 
     <form class="card border-0 shadow-sm mb-4 app-financial-history__filter" method="get"><div class="card-body d-flex flex-wrap align-items-end gap-3"><div><label class="form-label" for="type">Opération</label><select class="form-select" name="type" id="type"><option value="">Toutes</option>{% for valeur, libelle in types_operation %}<option value="{{ valeur }}" {% if valeur == type_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div><div><label class="form-label" for="action">Action</label><select class="form-select" name="action" id="action"><option value="">Toutes</option>{% for valeur, libelle in actions %}<option value="{{ valeur }}" {% if valeur == action_selectionnee %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div><button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button></div></form>

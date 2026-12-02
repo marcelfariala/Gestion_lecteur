@@ -38,6 +38,57 @@ class ConsultationTresorierTests(TestCase):
             role=role,
         )
 
+    def test_lecteur_est_affiche_par_son_nom_dans_les_listes_de_selection(self):
+        from cotisations.forms import CotisationForm
+
+        libelle = str(self.lecteur)
+        choix_cotisation = [
+            libelle_choix
+            for valeur, libelle_choix in CotisationForm().fields["lecteur"].choices
+            if valeur
+        ]
+
+        self.assertEqual(libelle, str(self.lecteur.candidat))
+        self.assertNotIn(self.lecteur.numero_lecteur, libelle)
+        self.assertIn(str(self.lecteur.candidat), choix_cotisation)
+        self.assertNotIn(self.lecteur.numero_lecteur, choix_cotisation)
+
+    def test_president_consulte_le_dossier_complet_du_lecteur(self):
+        candidat = self.lecteur.candidat
+        candidat.email = "lecteur.complet@example.com"
+        candidat.carte_bapteme = "documents/bapteme/carte-test.pdf"
+        candidat.lettre_confirmation = "documents/lettres/lettre-test.pdf"
+        candidat.save(update_fields=[
+            "email",
+            "carte_bapteme",
+            "lettre_confirmation",
+        ])
+        president = Utilisateur.objects.create_user(
+            username="president-dossier-lecteur",
+            password="MotDePasseTest!2026",
+            role=Role.objects.get(nom_role=Role.Nom.PRESIDENT),
+        )
+        self.client.force_login(president)
+
+        response = self.client.get(
+            reverse("archives_lecteur", args=[self.lecteur.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Profil institutionnel")
+        self.assertContains(response, candidat.telephone)
+        self.assertContains(response, candidat.email)
+        self.assertContains(response, candidat.numero_bapteme)
+        self.assertContains(response, candidat.carte_bapteme.url)
+        self.assertContains(response, candidat.lettre_confirmation.url)
+        self.assertContains(response, "Historique chronologique complet")
+        self.assertContains(response, "Formations suivies")
+        self.assertContains(response, "Évaluations et résultats")
+        self.assertContains(response, "Messes prestées")
+        self.assertContains(response, "Présences aux réunions")
+        self.assertContains(response, "Historique des cotisations")
+        self.assertContains(response, "Modifier la fiche")
+
     def test_tresorier_consulte_les_lecteurs_sans_actions_de_gestion(self):
         self.client.force_login(self.tresorier)
 
@@ -171,6 +222,11 @@ class ConsultationTresorierTests(TestCase):
             response,
             f"{reverse('liste_lecteurs')}?statut=RETIRE",
         )
+        self.assertNotContains(response, reverse("ajouter_lecteur"))
+        self.assertRedirects(
+            self.client.get(reverse("ajouter_lecteur")),
+            reverse("dashboard"),
+        )
 
     def test_president_associe_un_compte_sans_modifier_son_role(self):
         role_president, _ = Role.objects.get_or_create(
@@ -275,9 +331,8 @@ class ConsultationTresorierTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("liste_lecteurs"))
-        lecteur = Lecteur.objects.get(utilisateur=compte)
+        self.assertRedirects(response, reverse("liste_inscriptions_lecteurs"))
         compte.refresh_from_db()
-        self.assertEqual(lecteur.candidat.post_nom, "Kalala")
-        self.assertEqual(lecteur.candidat.statut, "ADMIS")
+        self.assertFalse(Lecteur.objects.filter(utilisateur=compte).exists())
+        self.assertFalse(Candidat.objects.filter(utilisateur=compte).exists())
         self.assertEqual(compte.role, role_lecteur)

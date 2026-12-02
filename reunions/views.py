@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count, Q
+from django.utils import timezone
 
 from .models import Presence, Reunion
 from .forms import PresenceForm, ReunionForm
@@ -11,9 +12,18 @@ from notifications.services import envoyer_annonce_reunion
 from comptes.permissions import acces_requis, espace_lecteur_requis
 
 
+def _cloturer_reunions_passees():
+    """Place dans l'historique les réunions prévues dont la date est passée."""
+    Reunion.objects.filter(
+        statut="PREVUE",
+        date_reunion__lt=timezone.localdate(),
+    ).update(statut="TERMINEE")
+
+
 @login_required
 @acces_requis("reunions")
 def liste_reunions(request):
+    _cloturer_reunions_passees()
     recherche = request.GET.get("q", "").strip()
     type_reunion = request.GET.get("type", "")
     statut = request.GET.get("statut", "")
@@ -53,7 +63,11 @@ def ajouter_reunion(request):
         if form.is_valid():
             reunion = form.save()
             envoyer_annonce_reunion(reunion)
-            return redirect("liste_reunions")
+            messages.success(
+                request,
+                "La réunion est programmée. Sa feuille de présence est prête à être renseignée.",
+            )
+            return redirect("saisir_presences_reunion", reunion_id=reunion.pk)
     else:
         form = ReunionForm()
 
@@ -63,6 +77,7 @@ def ajouter_reunion(request):
 @login_required
 @acces_requis("presences")
 def liste_presences(request):
+    _cloturer_reunions_passees()
     recherche = request.GET.get("q", "").strip()
     statut = request.GET.get("statut", "")
     reunion_id = request.GET.get("reunion")
@@ -120,6 +135,7 @@ def mes_presences(request):
 @login_required
 @acces_requis("presences")
 def ajouter_presence(request):
+    _cloturer_reunions_passees()
     if request.method == "POST":
         form = PresenceForm(request.POST)
         if form.is_valid():
@@ -141,6 +157,7 @@ def ajouter_presence(request):
 @acces_requis("presences")
 def feuilles_presences(request):
     """Liste les réunions avec l'accès à leur feuille de présence."""
+    _cloturer_reunions_passees()
     reunions = Reunion.objects.annotate(
         nombre_presences=Count("presence"),
     ).order_by("-date_reunion", "-heure_debut")
@@ -153,6 +170,7 @@ def feuilles_presences(request):
 @acces_requis("presences")
 def saisir_presences_reunion(request, reunion_id):
     """Enregistre une feuille complète, une seule présence par lecteur."""
+    _cloturer_reunions_passees()
     reunion = get_object_or_404(Reunion, pk=reunion_id)
     lecteurs = list(Lecteur.objects.filter(
         statut="ACTIF",

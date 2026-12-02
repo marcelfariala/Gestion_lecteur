@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Messagerie{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title"><i class="bi bi-chat-dots me-2" aria-hidden="true"></i>Messagerie</p>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-messaging" data-live-search data-live-search-items=".app-messaging__conversation">
+                <header class="app-messaging__hero">
+                    <div>
+                        <p class="app-messaging__eyebrow"><i class="bi bi-shield-lock" aria-hidden="true"></i> Échanges privés</p>
+                        <h1>Vos conversations</h1>
+                        <p>Échangez directement entre lecteurs actifs et membres de la Commission.</p>
+                    </div>
+                    <a class="btn btn-primary" href="{% url 'nouvelle_conversation' %}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Nouveau message</a>
+                </header>
+
+                <div class="app-messaging__summary">
+                    <span><i class="bi bi-inboxes" aria-hidden="true"></i></span>
+                    <div>
+                        <small>Boîte de réception</small>
+                        <strong>{{ conversations|length }} conversation{{ conversations|length|pluralize }}</strong>
+                    </div>
+                    <p><i class="bi bi-envelope{% if total_non_lus %}-fill{% endif %}" aria-hidden="true"></i> {{ total_non_lus }} message{{ total_non_lus|pluralize }} non lu{{ total_non_lus|pluralize }}</p>
+                </div>
+
+                {% if conversations %}
+                <div class="app-engagement-search app-messaging__search">
+                    <div class="app-engagement-search__field"><i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden" for="recherche-conversation">Rechercher une conversation</label><input id="recherche-conversation" type="search" placeholder="Rechercher une personne, un sujet ou un message…" autocomplete="off" data-live-search-input><button class="app-engagement-search__clear" type="button" aria-label="Effacer la recherche" data-live-search-clear hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+                    <p class="app-engagement-search__status" aria-live="polite" data-live-search-status></p>
+                </div>
+                <div class="app-engagement-search-empty" data-live-search-empty hidden><i class="bi bi-search" aria-hidden="true"></i><strong>Aucune conversation trouvée</strong><p>Essayez un autre nom ou un autre mot.</p></div>
+                {% endif %}
+
+                <section class="app-messaging__list" aria-label="Liste des conversations">
+                    {% for conversation in conversations %}
+                        <a class="app-messaging__conversation{% if conversation.nombre_non_lus %} app-messaging__conversation--unread{% endif %}" href="{% url 'detail_conversation' conversation.pk %}">
+                            <span class="app-messaging__avatar" aria-hidden="true"><i class="bi bi-person"></i></span>
+                            <div class="app-messaging__conversation-body">
+                                <div class="app-messaging__conversation-heading">
+                                    <div>
+                                        <span class="app-messaging__person">{{ conversation.interlocuteur.get_full_name|default:conversation.interlocuteur.username }}</span>
+                                        <h2>{{ conversation.sujet }}</h2>
+                                    </div>
+                                    <time datetime="{{ conversation.modifie_le|date:'c' }}">{{ conversation.modifie_le|date:"d/m/Y H:i" }}</time>
+                                </div>
+                                {% if conversation.dernier_message %}
+                                    <p><strong>{% if conversation.dernier_message.expediteur_id == request.user.id %}Vous :{% endif %}</strong> {{ conversation.dernier_message.contenu|truncatechars:115 }}</p>
+                                {% else %}
+                                    <p>Aucun message dans cette conversation.</p>
+                                {% endif %}
+                            </div>
+                            {% if conversation.nombre_non_lus %}
+                                <span class="app-messaging__unread-count" aria-label="{{ conversation.nombre_non_lus }} message non lu">{{ conversation.nombre_non_lus }}</span>
+                            {% else %}
+                                <i class="bi bi-chevron-right app-messaging__chevron" aria-hidden="true"></i>
+                            {% endif %}
+                        </a>
+                    {% empty %}
+                        <div class="app-messaging__empty">
+                            <span><i class="bi bi-chat-square-text" aria-hidden="true"></i></span>
+                            <h2>Aucune conversation</h2>
+                            <p>Envoyez votre premier message pour démarrer un échange privé.</p>
+                            <a class="btn btn-primary" href="{% url 'nouvelle_conversation' %}">Écrire un message</a>
+                        </div>
+                    {% endfor %}
+                </section>
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script>{% endblock %}

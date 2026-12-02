@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
@@ -8,6 +9,7 @@ CHAMPS_SUIVIS = {
     Cotisation: (
         "lecteur_id", "mois", "annee", "devise", "montant_prevu", "montant",
         "date_paiement", "mode_paiement", "recu", "statut", "observation",
+        "cotisation_initiale_id", "type_cotisation", "precision_type",
     ),
     Recette: (
         "date", "categorie", "description", "montant", "devise",
@@ -61,3 +63,15 @@ def tracer_operation_financiere(sender, instance, created, **kwargs):
         nouvelle_valeur=nouvelle_valeur,
         utilisateur=getattr(instance, "_utilisateur_modification", None),
     )
+    if sender is Cotisation and created:
+        cotisation_id = instance.pk
+        transaction.on_commit(
+            lambda: _envoyer_recu_apres_validation(cotisation_id)
+        )
+
+
+def _envoyer_recu_apres_validation(cotisation_id):
+    """Import différé pour garder les signaux financiers légers au démarrage."""
+    from .services import envoyer_recu_cotisation
+
+    envoyer_recu_cotisation(cotisation_id)

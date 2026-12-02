@@ -14,10 +14,14 @@ from .forms import (
     LecteurForm,
 )
 from .services import generer_numero_lecteur
-from comptes.permissions import acces_requis
+from comptes.permissions import acces_requis, possede_acces
+from cotisations.models import Cotisation
+from discipline.models import Sanction
 from evaluation.models import Evaluation
+from formations.models import Formation
 from messes.models import Affectation
 from reunions.models import Presence
+from notifications.services import envoyer_admission
 
 
 def _anciennete_en_annees(date_admission, aujourd_hui):
@@ -127,7 +131,7 @@ def liste_lecteurs(request):
 
 
 @login_required
-@acces_requis("lecteurs")
+@acces_requis("creation_lecteurs")
 def ajouter_lecteur(request):
     candidat_id = request.GET.get("candidat")
     if request.method == "POST":
@@ -137,7 +141,14 @@ def ajouter_lecteur(request):
             lecteur.numero_lecteur = generer_numero_lecteur()
             lecteur.save()
             lecteur.candidat.deja_lecteur = True
-            lecteur.candidat.save(update_fields=["deja_lecteur"])
+            lecteur.candidat.statut = "ADMIS"
+            lecteur.candidat.save(update_fields=["deja_lecteur", "statut"])
+            envoyer_admission(lecteur.candidat)
+            messages.success(
+                request,
+                "La validation présidentielle est terminée. Le lecteur est "
+                "maintenant visible dans la liste.",
+            )
             return redirect("liste_lecteurs")
     else:
         form = LecteurForm(initial={"candidat": candidat_id} if candidat_id else None)
@@ -148,45 +159,23 @@ def ajouter_lecteur(request):
 @login_required
 @acces_requis("creation_lecteurs")
 def choisir_compte_nouveau_lecteur(request):
-    form = ChoisirCompteLecteurForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        return redirect(
-            "creer_lecteur_depuis_compte",
-            utilisateur_id=form.cleaned_data["utilisateur"].pk,
-        )
-    return render(request, "lecteurs/choisir_compte.html", {"form": form})
+    messages.info(
+        request,
+        "La création directe a été désactivée. Toute inscription comme lecteur "
+        "doit rester en attente jusqu’à sa validation présidentielle.",
+    )
+    return redirect("liste_inscriptions_lecteurs")
 
 
 @login_required
 @acces_requis("creation_lecteurs")
 def creer_lecteur_depuis_compte(request, utilisateur_id):
-    from comptes.models import Utilisateur
-
-    utilisateur = get_object_or_404(
-        Utilisateur.objects.filter(is_active=True, lecteur__isnull=True),
-        pk=utilisateur_id,
+    messages.info(
+        request,
+        "La création directe depuis un compte est désactivée. Utilisez une "
+        "demande d’inscription lecteur soumise à la validation du Président.",
     )
-    form = CreerLecteurDepuisCompteForm(
-        request.POST or None,
-        request.FILES or None,
-        utilisateur=utilisateur,
-    )
-    if request.method == "POST" and form.is_valid():
-        try:
-            lecteur = form.save(request.user)
-        except forms.ValidationError as error:
-            form.add_error(None, error)
-        else:
-            messages.success(
-                request,
-                f"{lecteur.candidat} a été ajouté à la liste des lecteurs.",
-            )
-            return redirect("liste_lecteurs")
-
-    return render(request, "lecteurs/creer_depuis_compte.html", {
-        "form": form,
-        "utilisateur": utilisateur,
-    })
+    return redirect("liste_inscriptions_lecteurs")
 
 
 @login_required
@@ -253,7 +242,10 @@ def dissocier_compte_lecteur(request, lecteur_id):
 @login_required
 @acces_requis("consultation_lecteurs")
 def archives_lecteur(request, lecteur_id):
-    lecteur = Lecteur.objects.select_related("candidat").filter(
+    lecteur = Lecteur.objects.select_related(
+        "candidat",
+        "utilisateur__role",
+    ).filter(
         pk=lecteur_id,
     ).first()
     if lecteur is None:
@@ -262,24 +254,194 @@ def archives_lecteur(request, lecteur_id):
             "Cette archive n’est plus disponible, car le lecteur a été supprimé.",
         )
         return redirect("liste_lecteurs")
-    presences = Presence.objects.filter(lecteur=lecteur).select_related("reunion")
+    formations = list(
+        Formation.objects.filter(candidat=lecteur.candidat).select_related(
+            "formateur",
+        ).order_by("-date_debut", "-heure_debut")
+    )
+    evaluations = list(
+        Evaluation.objects.filter(candidat=lecteur.candidat).select_related(
+            "formation",
+            "evaluateur",
+        ).order_by("-date_evaluation")
+    )
+    affectations = list(
+        Affectation.objects.filter(lecteur=lecteur).select_related(
+            "messe",
+        ).order_by("-messe__date_messe", "-messe__heure_debut")
+    )
+    presences = list(
+        Presence.objects.filter(lecteur=lecteur).select_related(
+            "reunion",
+        ).order_by("-reunion__date_reunion", "-reunion__heure_debut")
+    )
+    cotisations = list(
+        Cotisation.objects.filter(lecteur=lecteur).order_by(
+            "-annee",
+            "-mois",
+            "-date_paiement",
+        )
+    )
+    peut_consulter_discipline = possede_acces(request.user, "sanctions")
+    sanctions = (
+        list(
+            Sanction.objects.filter(lecteur=lecteur).select_related(
+                "reglement", "decidee_par", "validee_par", "levee_par"
+            ).prefetch_related("evenements__acteur")
+        )
+        if peut_consulter_discipline
+        else []
+    )
+
+    historique = [
+        {
+            "date": lecteur.candidat.date_inscription,
+            "type": "Dossier",
+            "titre": "Inscription comme candidat",
+            "detail": "Ouverture du dossier au sein de la Commission.",
+            "icone": "bi-folder-plus",
+            "couleur": "blue",
+        },
+        {
+            "date": lecteur.date_admission,
+            "type": "Admission",
+            "titre": "Admission au lectorat",
+            "detail": f"Niveau initial : {lecteur.get_niveau_display()}.",
+            "icone": "bi-person-check",
+            "couleur": "green",
+        },
+        {
+            "date": lecteur.date_integration,
+            "type": "Intégration",
+            "titre": "Intégration dans la Commission",
+            "detail": f"Matricule attribué : {lecteur.numero_lecteur}.",
+            "icone": "bi-person-badge",
+            "couleur": "purple",
+        },
+    ]
+    historique.extend({
+        "date": formation.date_debut,
+        "type": "Formation",
+        "titre": formation.theme,
+        "detail": (
+            f"{formation.get_etat_display()} · "
+            f"{formation.salle or 'Salle non renseignée'}"
+        ),
+        "icone": "bi-mortarboard",
+        "couleur": "orange",
+    } for formation in formations)
+    historique.extend({
+        "date": evaluation.date_evaluation,
+        "type": "Évaluation",
+        "titre": evaluation.formation.theme,
+        "detail": (
+            f"Moyenne : {evaluation.moyenne}/10 · "
+            f"Décision : {evaluation.get_decision_display()}"
+        ),
+        "icone": "bi-clipboard2-check",
+        "couleur": "purple",
+    } for evaluation in evaluations)
+    historique.extend({
+        "date": affectation.messe.date_messe,
+        "type": "Messe",
+        "titre": affectation.messe.nom,
+        "detail": (
+            f"{affectation.get_role_liturgique_display()} · "
+            f"{affectation.messe.heure_debut:%H:%M}"
+        ),
+        "icone": "bi-book-half",
+        "couleur": "gold",
+    } for affectation in affectations)
+    historique.extend({
+        "date": presence.reunion.date_reunion,
+        "type": "Présence",
+        "titre": presence.reunion.titre,
+        "detail": presence.get_statut_presence_display(),
+        "icone": "bi-calendar-check",
+        "couleur": (
+            "green" if presence.statut_presence == "PRESENT"
+            else "red" if presence.statut_presence == "ABSENT"
+            else "gray"
+        ),
+    } for presence in presences)
+    historique.extend({
+        "date": cotisation.date_paiement,
+        "type": "Cotisation",
+        "titre": cotisation.periode or "Période non renseignée",
+        "detail": (
+            f"{cotisation.montant} {cotisation.devise} · "
+            f"{cotisation.get_statut_display()}"
+        ),
+        "icone": "bi-wallet2",
+        "couleur": "green",
+    } for cotisation in cotisations)
+    historique.extend({
+        "date": sanction.date_decision,
+        "type": "Discipline",
+        "titre": sanction.get_type_sanction_display(),
+        "detail": f"{sanction.get_statut_display()} · {sanction.motif}",
+        "icone": "bi-shield-exclamation",
+        "couleur": "red" if sanction.statut == Sanction.Statut.ACTIVE else "gray",
+    } for sanction in sanctions)
+    historique.sort(
+        key=lambda evenement: evenement["date"] or lecteur.date_admission,
+        reverse=True,
+    )
+
+    total_presents = sum(
+        presence.statut_presence == "PRESENT"
+        for presence in presences
+    )
     contexte = {
         "lecteur": lecteur,
         "anciennete_annees": _anciennete_en_annees(
             lecteur.date_admission,
             timezone.localdate(),
         ),
-        "evaluations": Evaluation.objects.filter(candidat=lecteur.candidat).select_related(
-            "formation", "evaluateur"
-        ).order_by("-date_evaluation"),
-        "affectations": Affectation.objects.filter(lecteur=lecteur).select_related(
-            "messe"
-        ).order_by("-messe__date_messe"),
-        "presences": presences.order_by("-reunion__date_reunion"),
-        "total_messes": Affectation.objects.filter(lecteur=lecteur).count(),
-        "total_presents": presences.filter(statut_presence="PRESENT").count(),
-        "total_absents": presences.filter(statut_presence="ABSENT").count(),
-        "total_excuses": presences.filter(statut_presence="EXCUSE").count(),
+        "age": _anciennete_en_annees(
+            lecteur.candidat.date_naissance,
+            timezone.localdate(),
+        ),
+        "moyenne_evaluations": (
+            round(
+                sum(evaluation.moyenne for evaluation in evaluations)
+                / len(evaluations),
+                1,
+            )
+            if evaluations else None
+        ),
+        "formations": formations,
+        "evaluations": evaluations,
+        "affectations": affectations,
+        "presences": presences,
+        "cotisations": cotisations,
+        "sanctions": sanctions,
+        "peut_consulter_discipline": peut_consulter_discipline,
+        "historique": historique,
+        "total_messes": len(affectations),
+        "total_formations": len(formations),
+        "total_cotisations": len(cotisations),
+        "total_sanctions": len(sanctions),
+        "sanctions_actives": sum(
+            sanction.statut == Sanction.Statut.ACTIVE for sanction in sanctions
+        ),
+        "total_presents": total_presents,
+        "total_absents": sum(
+            presence.statut_presence == "ABSENT"
+            for presence in presences
+        ),
+        "total_excuses": sum(
+            presence.statut_presence == "EXCUSE"
+            for presence in presences
+        ),
+        "taux_presence": (
+            round((total_presents / len(presences)) * 100)
+            if presences else None
+        ),
+        "nombre_documents": sum(bool(document) for document in (
+            lecteur.candidat.carte_bapteme,
+            lecteur.candidat.lettre_confirmation,
+        )),
     }
     return render(request, "lecteurs/archives.html", contexte)
 
@@ -303,6 +465,7 @@ def supprimer_lecteur(request, lecteur_id):
     possede_historique = (
         Affectation.objects.filter(lecteur=lecteur).exists()
         or Presence.objects.filter(lecteur=lecteur).exists()
+        or Sanction.objects.filter(lecteur=lecteur).exists()
     )
     if request.method == "POST":
         if possede_historique:

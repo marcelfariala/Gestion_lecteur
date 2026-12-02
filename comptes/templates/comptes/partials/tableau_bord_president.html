@@ -1,25 +1,276 @@
-<section class="app-dashboard__welcome">
-    <h1>Bienvenue, <span>{{ request.user.get_full_name|default:request.user.username }}</span> <i class="bi bi-crown-fill text-warning" aria-hidden="true"></i></h1>
-    <p>Vous disposez d’un accès complet aux fonctionnalités de la Commission des Lecteurs.</p>
+{% load static %}
+
+<section class="app-president__hero">
+    <div class="app-president__hero-decoration" aria-hidden="true">
+        <i class="bi bi-book-half"></i>
+    </div>
+    <div class="app-president__hero-identity">
+        <span class="app-president__hero-avatar">
+            {% if request.user.photo %}
+                <img src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.get_full_name|default:request.user.username }}">
+            {% else %}
+                <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+            {% endif %}
+            <i class="bi bi-crown-fill" aria-hidden="true"></i>
+        </span>
+        <div>
+            <p class="app-president__hero-eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace de gouvernance</p>
+            <h1>Bienvenue, <span>{{ request.user.get_full_name|default:request.user.username }}</span></h1>
+            <p class="app-president__hero-description">Vous disposez d’un accès complet aux fonctionnalités de la Commission des Lecteurs. Pilotez ses activités depuis une vue claire et centralisée.</p>
+            <div class="app-president__hero-badges">
+                <span><i class="bi bi-award-fill" aria-hidden="true"></i> Président</span>
+                <span><i class="bi bi-unlock-fill" aria-hidden="true"></i> Accès complet</span>
+            </div>
+        </div>
+    </div>
+    <div class="app-president__hero-side">
+        <div class="app-president__hero-date">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <div>
+                <small>Aujourd’hui</small>
+                <time>{% now "d/m/Y" %}</time>
+            </div>
+        </div>
+        <div class="app-president__hero-actions">
+            <a href="{% url 'liste_candidats' %}"><i class="bi bi-person-lines-fill" aria-hidden="true"></i> Consulter les candidats</a>
+            <a href="{% url 'rapports' %}"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i> Rapports</a>
+            <a href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-people" aria-hidden="true"></i> Utilisateurs</a>
+        </div>
+    </div>
 </section>
 
 <section class="row g-3 mb-3" aria-label="Indicateurs de pilotage">
-    <div class="col-12 col-sm-6 col-xxl-2"><article class="app-dashboard__stat-card app-dashboard__stat-card--president"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--blue"><i class="bi bi-person-badge" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ president.nombre_lecteurs }}</strong><span class="app-dashboard__stat-label">Lecteurs au total</span><a href="{% url 'liste_lecteurs' %}">Voir tous <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
-    <div class="col-12 col-sm-6 col-xxl-2"><article class="app-dashboard__stat-card app-dashboard__stat-card--president"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--green"><i class="bi bi-person-plus" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ president.nouveaux_lecteurs }}</strong><span class="app-dashboard__stat-label">Nouveaux lecteurs ce mois</span><a href="{% url 'liste_lecteurs' %}">Voir la liste <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
-    <div class="col-12 col-sm-6 col-xxl-2"><article class="app-dashboard__stat-card app-dashboard__stat-card--president"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--orange"><i class="bi bi-check2-square" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ president.presences_presentes }}</strong><span class="app-dashboard__stat-label">Présences aujourd’hui{% if president.taux_presence is not None %} · {{ president.taux_presence }}%{% endif %}</span><a href="{% url 'feuilles_presences' %}">Gérer <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
-    <div class="col-12 col-sm-6 col-xxl-2"><article class="app-dashboard__stat-card app-dashboard__stat-card--president"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--purple"><i class="bi bi-calendar-event" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ president.reunions_mois }}</strong><span class="app-dashboard__stat-label">Réunions ce mois</span><a href="{% url 'liste_reunions' %}">Voir les réunions <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
-    <div class="col-12 col-sm-6 col-xxl-2"><article class="app-dashboard__stat-card app-dashboard__stat-card--president"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--red"><i class="bi bi-cash-stack" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ president.cotisants_a_jour }}</strong><span class="app-dashboard__stat-label">Cotisations à jour{% if president.taux_cotisation is not None %} · {{ president.taux_cotisation }}%{% endif %}</span><a href="{% url 'liste_cotisations' %}">Voir la caisse <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
-    <div class="col-12 col-sm-6 col-xxl-2"><article class="app-dashboard__stat-card app-dashboard__stat-card--president"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--cyan"><i class="bi bi-mortarboard" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ president.formations_en_cours }}</strong><span class="app-dashboard__stat-label">Formations en cours</span><a href="{% url 'liste_formations' %}">Voir les formations <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></article></div>
+    <div class="col-12 col-sm-6 col-xxl-2">
+        <article class="app-president__stat app-president__stat--blue">
+            <div class="app-president__stat-top"><span><i class="bi bi-person-badge" aria-hidden="true"></i></span><small>Effectif</small></div>
+            <strong>{{ president.nombre_lecteurs }}</strong>
+            <p>Lecteurs au total</p>
+            <a href="{% url 'liste_lecteurs' %}"><span>Voir tous</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-2">
+        <article class="app-president__stat app-president__stat--green">
+            <div class="app-president__stat-top"><span><i class="bi bi-person-plus" aria-hidden="true"></i></span><small>Ce mois</small></div>
+            <strong>{{ president.nouveaux_lecteurs }}</strong>
+            <p>Nouveaux lecteurs</p>
+            <a href="{% url 'liste_lecteurs' %}"><span>Voir la liste</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-2">
+        <article class="app-president__stat app-president__stat--orange">
+            <div class="app-president__stat-top"><span><i class="bi bi-check2-square" aria-hidden="true"></i></span><small>Aujourd’hui</small></div>
+            <strong>{{ president.presences_presentes }}</strong>
+            <p>Présences enregistrées{% if president.taux_presence is not None %}<em>{{ president.taux_presence }}%</em>{% endif %}</p>
+            <a href="{% url 'feuilles_presences' %}"><span>Gérer</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-2">
+        <article class="app-president__stat app-president__stat--purple">
+            <div class="app-president__stat-top"><span><i class="bi bi-calendar-event" aria-hidden="true"></i></span><small>Ce mois</small></div>
+            <strong>{{ president.reunions_mois }}</strong>
+            <p>Réunions planifiées</p>
+            <a href="{% url 'liste_reunions' %}"><span>Voir les réunions</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-2">
+        <article class="app-president__stat app-president__stat--red">
+            <div class="app-president__stat-top"><span><i class="bi bi-cash-stack" aria-hidden="true"></i></span><small>Caisse</small></div>
+            <strong>{{ president.solde_caisse.CDF|floatformat:2 }} <small>CDF</small></strong>
+            <p>Solde disponible <em>{{ president.solde_caisse.USD|floatformat:2 }} USD</em></p>
+            <a href="{% url 'liste_cotisations' %}"><span>Voir la caisse</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-2">
+        <article class="app-president__stat app-president__stat--cyan">
+            <div class="app-president__stat-top"><span><i class="bi bi-mortarboard" aria-hidden="true"></i></span><small>En cours</small></div>
+            <strong>{{ president.formations_en_cours }}</strong>
+            <p>Formations actives</p>
+            <a href="{% url 'liste_formations' %}"><span>Voir les formations</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
 </section>
 
-<section class="row g-3 mb-3">
-    <div class="col-12 col-xl-5"><article class="app-dashboard__panel h-100"><div class="d-flex justify-content-between align-items-center gap-2 mb-3"><div><h2 class="app-dashboard__panel-title mb-1">Synthèse générale</h2><p class="small text-muted mb-0">Indicateurs calculés à partir des enregistrements actuels.</p></div><a class="btn btn-sm btn-outline-primary" href="{% url 'statistiques' %}">Statistiques</a></div><div class="app-president__metric"><div><span>Présences aujourd’hui</span><strong>{{ president.presences_presentes }} / {{ president.presences_total }}</strong></div><div class="progress" role="progressbar" aria-label="Taux de présence" aria-valuenow="{{ president.taux_presence|default:0 }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-primary" style="width: {{ president.taux_presence|default:0 }}%"></div></div></div><div class="app-president__metric"><div><span>Cotisants à jour</span><strong>{{ president.cotisants_a_jour }} / {{ president.lecteurs_actifs }}</strong></div><div class="progress" role="progressbar" aria-label="Taux de cotisations à jour" aria-valuenow="{{ president.taux_cotisation|default:0 }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width: {{ president.taux_cotisation|default:0 }}%"></div></div></div><div class="app-president__summary"><span><i class="bi bi-person-plus" aria-hidden="true"></i> {{ president.candidatures_en_attente }} candidature{{ president.candidatures_en_attente|pluralize }} à traiter</span><a href="{% url 'liste_candidats' %}?statut=ATTENTE">Gérer le recrutement</a></div></article></div>
-    <div class="col-12 col-xl-3"><article class="app-dashboard__panel h-100"><h2 class="app-dashboard__panel-title">Actions rapides</h2><div class="app-president__actions"><a href="{% url 'ajouter_lecteur' %}"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Ajouter un lecteur</span></a><a href="{% url 'feuilles_presences' %}"><i class="bi bi-check2-square" aria-hidden="true"></i><span>Enregistrer une présence</span></a><a href="{% url 'ajouter_reunion' %}"><i class="bi bi-calendar-plus" aria-hidden="true"></i><span>Planifier une réunion</span></a><a href="{% url 'ajouter_cotisation' %}"><i class="bi bi-cash-coin" aria-hidden="true"></i><span>Enregistrer une cotisation</span></a><a href="{% url 'ajouter_formation' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i><span>Créer une formation</span></a><a href="{% url 'rapports' %}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Générer un rapport</span></a></div></article></div>
-    <div class="col-12 col-xl-4"><article class="app-dashboard__panel h-100"><div class="d-flex justify-content-between align-items-center gap-2 mb-2"><h2 class="app-dashboard__panel-title mb-0">Activités récentes</h2><a class="small text-decoration-none" href="{% url 'liste_notifications' %}">Messages</a></div>{% for activite in president.activites_recentes %}<div class="app-president__activity"><i class="bi {{ activite.icone }}" aria-hidden="true"></i><div><strong>{{ activite.titre }}</strong><span>{{ activite.detail }}</span></div><time datetime="{{ activite.date|date:'c' }}">{{ activite.date|date:"d/m H:i" }}</time></div>{% empty %}<p class="app-dashboard__empty-state">Aucune activité enregistrée.</p>{% endfor %}</article></div>
+<section class="row g-3 mb-3 app-president__workspace" aria-label="Outils de pilotage">
+    <div class="col-12 col-xl-5">
+        <article class="app-dashboard__panel app-president__panel app-president__panel--summary h-100">
+            <header class="app-president__panel-header">
+                <div class="app-president__panel-heading">
+                    <span><i class="bi bi-speedometer2" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Synthèse générale</h2>
+                        <p>État actuel des activités prioritaires.</p>
+                    </div>
+                </div>
+                <a href="{% url 'statistiques' %}">Statistiques <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </header>
+            <div class="app-president__metrics">
+                <div class="app-president__metric app-president__metric--attendance">
+                    <div>
+                        <span><i class="bi bi-check2-circle" aria-hidden="true"></i> Présences aujourd’hui</span>
+                        <strong>{{ president.presences_presentes }} <small>/ {{ president.presences_total }}</small></strong>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="Taux de présence" aria-valuenow="{{ president.taux_presence|default:0 }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{ president.taux_presence|default:0 }}%"></div>
+                    </div>
+                    <small>{{ president.taux_presence|default:0 }}% de présence</small>
+                </div>
+                <div class="app-president__metric app-president__metric--contribution">
+                    <div>
+                        <span><i class="bi bi-wallet2" aria-hidden="true"></i> Cotisants à jour</span>
+                        <strong>{{ president.cotisants_a_jour }} <small>/ {{ president.lecteurs_actifs }}</small></strong>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="Taux de cotisations à jour" aria-valuenow="{{ president.taux_cotisation|default:0 }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{ president.taux_cotisation|default:0 }}%"></div>
+                    </div>
+                    <small>{{ president.taux_cotisation|default:0 }}% à jour</small>
+                </div>
+            </div>
+            <div class="app-president__summary">
+                <span class="app-president__summary-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+                <div>
+                    <small>Candidats</small>
+                    <strong>{{ president.candidatures_en_attente }} candidature{{ president.candidatures_en_attente|pluralize }} à traiter</strong>
+                </div>
+                <a href="{% url 'liste_candidats' %}?statut=ATTENTE" aria-label="Consulter les candidats en attente"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-xl-3">
+        <article class="app-dashboard__panel app-president__panel app-president__panel--actions h-100">
+            <header class="app-president__panel-header">
+                <div class="app-president__panel-heading">
+                    <span><i class="bi bi-lightning-charge" aria-hidden="true"></i></span>
+                    <div><h2>Actions rapides</h2><p>Vos raccourcis essentiels.</p></div>
+                </div>
+            </header>
+            <div class="app-president__actions">
+                <a href="{% url 'ajouter_lecteur' %}"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Ajouter un lecteur</span></a>
+                <a href="{% url 'feuilles_presences' %}"><i class="bi bi-check2-square" aria-hidden="true"></i><span>Enregistrer une présence</span></a>
+                <a href="{% url 'ajouter_reunion' %}"><i class="bi bi-calendar-plus" aria-hidden="true"></i><span>Planifier une réunion</span></a>
+                <a href="{% url 'ajouter_cotisation' %}"><i class="bi bi-cash-coin" aria-hidden="true"></i><span>Enregistrer une cotisation</span></a>
+                <a href="{% url 'ajouter_formation' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i><span>Créer une formation</span></a>
+                <a href="{% url 'rapports' %}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Générer un rapport</span></a>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-xl-4">
+        <article class="app-dashboard__panel app-president__panel app-president__panel--activity h-100">
+            <header class="app-president__panel-header">
+                <div class="app-president__panel-heading">
+                    <span><i class="bi bi-activity" aria-hidden="true"></i></span>
+                    <div><h2>Activités récentes</h2><p>Dernières opérations enregistrées.</p></div>
+                </div>
+                <a href="{% url 'liste_notifications' %}">Voir tout <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </header>
+            <div class="app-president__activity-list">
+                {% for activite in president.activites_recentes %}
+                    <div class="app-president__activity">
+                        <i class="bi {{ activite.icone }}" aria-hidden="true"></i>
+                        <div><strong>{{ activite.titre }}</strong><span>{{ activite.detail }}</span></div>
+                        <time datetime="{{ activite.date|date:'c' }}">{{ activite.date|date:"d/m H:i" }}</time>
+                    </div>
+                {% empty %}
+                    <div class="app-president__panel-empty">
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                        <p>Aucune activité enregistrée.</p>
+                        <small>Les nouvelles opérations apparaîtront ici.</small>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
 </section>
 
-<section class="row g-3">
-    <div class="col-12 col-xl-5"><article class="app-dashboard__panel h-100"><div class="d-flex justify-content-between align-items-center gap-2 mb-2"><h2 class="app-dashboard__panel-title mb-0">Derniers lecteurs inscrits</h2><a class="small text-decoration-none" href="{% url 'liste_lecteurs' %}">Voir tous</a></div><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Lecteur</th><th>Inscription</th><th>Statut</th></tr></thead><tbody>{% for lecteur in president.derniers_lecteurs %}<tr><td>{{ lecteur.candidat }}</td><td>{{ lecteur.created_at|date:"d/m/Y" }}</td><td><span class="badge {% if lecteur.statut == 'ACTIF' %}text-bg-success{% elif lecteur.statut == 'SUSPENDU' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ lecteur.get_statut_display }}</span></td></tr>{% empty %}<tr><td colspan="3" class="text-center text-muted py-4">Aucun lecteur enregistré.</td></tr>{% endfor %}</tbody></table></div></article></div>
-    <div class="col-12 col-xl-4"><article class="app-dashboard__panel h-100"><div class="d-flex justify-content-between align-items-center gap-2 mb-2"><h2 class="app-dashboard__panel-title mb-0">Prochains événements</h2><a class="small text-decoration-none" href="{% url 'liste_reunions' %}">Calendrier</a></div>{% for evenement in president.prochains_evenements %}<div class="app-president__event"><i class="bi {{ evenement.icone }}" aria-hidden="true"></i><div><strong>{{ evenement.titre }}</strong><span>{{ evenement.detail }} · {{ evenement.date|date:"d/m/Y" }} à {{ evenement.heure|time:"H:i" }}</span></div></div>{% empty %}<p class="app-dashboard__empty-state">Aucun événement à venir.</p>{% endfor %}</article></div>
-    <div class="col-12 col-xl-3"><article class="app-dashboard__panel h-100"><h2 class="app-dashboard__panel-title">Accès complet</h2><div class="app-president__modules"><a href="{% url 'liste_lecteurs' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Lecteurs</a><a href="{% url 'liste_candidats' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Recrutement</a><a href="{% url 'liste_messes' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Messes</a><a href="{% url 'liste_reunions' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Réunions</a><a href="{% url 'liste_cotisations' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Caisse</a><a href="{% url 'liste_formations' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Formations</a><a href="{% url 'liste_evaluations' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Évaluations</a><a href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Utilisateurs</a></div></article></div>
+<section class="row g-3 app-president__secondary" aria-label="Suivi complémentaire">
+    <div class="col-12 col-xl-5">
+        <article class="app-dashboard__panel app-president__panel app-president__panel--readers h-100">
+            <header class="app-president__panel-header">
+                <div class="app-president__panel-heading">
+                    <span><i class="bi bi-people" aria-hidden="true"></i></span>
+                    <div><h2>Derniers lecteurs inscrits</h2><p>Nouvelles intégrations dans le lectorat.</p></div>
+                </div>
+                <a href="{% url 'liste_lecteurs' %}">Voir tous <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </header>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 app-president__readers-table">
+                    <thead><tr><th>Lecteur</th><th>Inscription</th><th>Statut</th></tr></thead>
+                    <tbody>
+                        {% for lecteur in president.derniers_lecteurs %}
+                            <tr>
+                                <td>
+                                    <div class="app-president__reader">
+                                        <span>
+                                            {% if lecteur.candidat.photo %}
+                                                <img src="{{ lecteur.candidat.photo.url }}" alt="">
+                                            {% else %}
+                                                <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+                                            {% endif %}
+                                        </span>
+                                        <div><strong>{{ lecteur.candidat }}</strong><small>{{ lecteur.numero_lecteur }}</small></div>
+                                    </div>
+                                </td>
+                                <td><time datetime="{{ lecteur.created_at|date:'c' }}">{{ lecteur.created_at|date:"d/m/Y" }}</time></td>
+                                <td><span class="app-president__reader-status app-president__reader-status--{{ lecteur.statut|lower }}">{{ lecteur.get_statut_display }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3"><div class="app-president__table-empty"><i class="bi bi-person-slash" aria-hidden="true"></i><span>Aucun lecteur enregistré.</span></div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-xl-4">
+        <article class="app-dashboard__panel app-president__panel app-president__panel--events h-100">
+            <header class="app-president__panel-header">
+                <div class="app-president__panel-heading">
+                    <span><i class="bi bi-calendar2-week" aria-hidden="true"></i></span>
+                    <div><h2>Prochains événements</h2><p>Votre agenda à court terme.</p></div>
+                </div>
+                <a href="{% url 'liste_reunions' %}">Calendrier <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </header>
+            <div class="app-president__event-list">
+                {% for evenement in president.prochains_evenements %}
+                    <div class="app-president__event">
+                        <time datetime="{{ evenement.date|date:'Y-m-d' }}">
+                            <strong>{{ evenement.date|date:"d" }}</strong>
+                            <small>{{ evenement.date|date:"m/Y" }}</small>
+                        </time>
+                        <span class="app-president__event-icon"><i class="bi {{ evenement.icone }}" aria-hidden="true"></i></span>
+                        <div>
+                            <strong>{{ evenement.titre }}</strong>
+                            <span>{{ evenement.detail }}</span>
+                            <small><i class="bi bi-clock" aria-hidden="true"></i> {{ evenement.heure|time:"H:i" }}</small>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="app-president__panel-empty">
+                        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                        <p>Aucun événement à venir.</p>
+                        <small>Votre agenda est libre pour le moment.</small>
+                    </div>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-xl-3">
+        <article class="app-dashboard__panel app-president__panel app-president__panel--modules h-100">
+            <header class="app-president__panel-header">
+                <div class="app-president__panel-heading">
+                    <span><i class="bi bi-grid" aria-hidden="true"></i></span>
+                    <div><h2>Accès complet</h2><p>Tous les modules de gestion.</p></div>
+                </div>
+            </header>
+            <div class="app-president__modules">
+                <a href="{% url 'liste_lecteurs' %}"><i class="bi bi-person-badge" aria-hidden="true"></i><span>Lecteurs</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'liste_candidats' %}"><i class="bi bi-person-lines-fill" aria-hidden="true"></i><span>Candidats</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'liste_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i><span>Messes</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i><span>Réunions</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'liste_cotisations' %}"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Caisse</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i><span>Formations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'liste_evaluations' %}"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Évaluations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                <a href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Utilisateurs</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+            </div>
+        </article>
+    </div>
 </section>

@@ -1,18 +1,130 @@
-<section class="app-dashboard__welcome">
-    <h1>Espace <span>Trésorier</span></h1>
-    <p>Situation financière de la Commission des Lecteurs. Les montants CDF et USD sont conservés séparément.</p>
+<section class="app-treasurer__hero">
+    <div class="app-treasurer__hero-main">
+        <span class="app-treasurer__hero-icon"><i class="bi bi-bank" aria-hidden="true"></i></span>
+        <div>
+            <p class="app-treasurer__eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Espace financier sécurisé</p>
+            <h1>Accueil <span>Trésorier</span></h1>
+            <p>Suivez les encaissements, les dépenses et la situation financière de la Commission, sans mélanger les devises.</p>
+            <div class="app-treasurer__hero-badges">
+                <span><i class="bi bi-currency-exchange" aria-hidden="true"></i> CDF et USD séparés</span>
+                <span><i class="bi bi-clock-history" aria-hidden="true"></i> Données actualisées</span>
+            </div>
+        </div>
+    </div>
+    <div class="app-treasurer__hero-actions">
+        <a href="{% url 'statistiques_financieres' %}"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Statistiques financières</span></a>
+        <a href="{% url 'centre_rapports_financiers' %}"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Rapports financiers</span></a>
+    </div>
 </section>
 
 <section class="row g-3 mb-3" aria-label="Indicateurs financiers">
-    <div class="col-12 col-sm-6 col-xl-3"><article class="app-dashboard__stat-card"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--green"><i class="bi bi-wallet2" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ tresorerie.solde.CDF|floatformat:2 }} CDF</strong><span class="app-dashboard__stat-label">Solde CDF</span><small class="text-muted d-block">{{ tresorerie.solde.USD|floatformat:2 }} USD disponibles</small></div></article></div>
-    <div class="col-12 col-sm-6 col-xl-3"><article class="app-dashboard__stat-card"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--blue"><i class="bi bi-cash-coin" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ tresorerie.cotisations_mois.CDF|floatformat:2 }} CDF</strong><span class="app-dashboard__stat-label">Cotisations du mois</span><small class="text-muted d-block">{{ tresorerie.cotisations_mois.USD|floatformat:2 }} USD ce mois</small></div></article></div>
-    <div class="col-12 col-sm-6 col-xl-3"><article class="app-dashboard__stat-card"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--purple"><i class="bi bi-calendar-check" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ tresorerie.cotisations_annee.CDF|floatformat:2 }} CDF</strong><span class="app-dashboard__stat-label">Cotisations de l’année</span><small class="text-muted d-block">{{ tresorerie.cotisations_annee.USD|floatformat:2 }} USD cette année</small></div></article></div>
-    <div class="col-12 col-sm-6 col-xl-3"><article class="app-dashboard__stat-card"><span class="app-dashboard__stat-icon app-dashboard__stat-icon--orange"><i class="bi bi-people" aria-hidden="true"></i></span><div><strong class="app-dashboard__stat-number">{{ tresorerie.cotisants_a_jour }} / {{ tresorerie.nombre_lecteurs_actifs }}</strong><span class="app-dashboard__stat-label">Cotisants à jour</span><small class="text-muted d-block">{{ tresorerie.cotisants_en_retard }} en retard</small></div></article></div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="app-treasurer__stat app-treasurer__stat--balance">
+            <div class="app-treasurer__stat-heading"><span><i class="bi bi-wallet2" aria-hidden="true"></i></span><small>Disponible</small></div>
+            <p>Solde actuel</p>
+            <strong>{{ tresorerie.solde.CDF|floatformat:2 }} <small>CDF</small></strong>
+            <div><span>Compte USD</span><b>{{ tresorerie.solde.USD|floatformat:2 }} USD</b></div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="app-treasurer__stat app-treasurer__stat--month">
+            <div class="app-treasurer__stat-heading"><span><i class="bi bi-cash-coin" aria-hidden="true"></i></span><small>Ce mois</small></div>
+            <p>Cotisations du mois</p>
+            <strong>{{ tresorerie.cotisations_mois.CDF|floatformat:2 }} <small>CDF</small></strong>
+            <div><span>En dollars</span><b>{{ tresorerie.cotisations_mois.USD|floatformat:2 }} USD</b></div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="app-treasurer__stat app-treasurer__stat--year">
+            <div class="app-treasurer__stat-heading"><span><i class="bi bi-calendar-check" aria-hidden="true"></i></span><small>Cette année</small></div>
+            <p>Cotisations cumulées</p>
+            <strong>{{ tresorerie.cotisations_annee.CDF|floatformat:2 }} <small>CDF</small></strong>
+            <div><span>En dollars</span><b>{{ tresorerie.cotisations_annee.USD|floatformat:2 }} USD</b></div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="app-treasurer__stat app-treasurer__stat--members">
+            <div class="app-treasurer__stat-heading"><span><i class="bi bi-people" aria-hidden="true"></i></span><small>Situation</small></div>
+            <p>Cotisants à jour</p>
+            <strong>{{ tresorerie.cotisants_a_jour }} <small>/ {{ tresorerie.nombre_lecteurs_actifs }}</small></strong>
+            <div><span>En retard</span><b>{{ tresorerie.cotisants_en_retard }} lecteur{{ tresorerie.cotisants_en_retard|pluralize }}</b></div>
+        </article>
+    </div>
 </section>
 
-<section class="row g-3 mb-3">
-    <div class="col-12 col-xl-8"><article class="app-dashboard__panel h-100"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h2 class="app-dashboard__panel-title mb-0">Dernières opérations financières</h2><a class="btn btn-sm btn-outline-primary" href="{% url 'liste_cotisations' %}"><i class="bi bi-eye me-1" aria-hidden="true"></i> Voir les cotisations</a></div><div class="table-responsive"><table class="table app-dashboard__candidates-table"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Montant</th><th>Mode</th></tr></thead><tbody>{% for operation in tresorerie.operations_recentes %}<tr><td>{{ operation.date|date:"d/m/Y" }}</td><td>{{ operation.description }}<small class="d-block text-muted">{{ operation.detail }}</small></td><td><span class="badge {% if operation.type == 'Recette' %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ operation.type }}</span></td><td class="{% if operation.type == 'Recette' %}text-success{% else %}text-danger{% endif %} fw-semibold">{% if operation.type == 'Recette' %}+{% else %}-{% endif %} {{ operation.montant|floatformat:2 }} {{ operation.devise|default:"" }}</td><td>{{ operation.mode }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4 text-muted">Aucune opération financière enregistrée.</td></tr>{% endfor %}</tbody></table></div></article></div>
-    <div class="col-12 col-xl-4"><article class="app-dashboard__panel h-100"><h2 class="app-dashboard__panel-title">Situation financière</h2><div class="mb-3"><strong class="d-block">Total recettes</strong><span class="text-success">{{ tresorerie.recettes.CDF|floatformat:2 }} CDF · {{ tresorerie.recettes.USD|floatformat:2 }} USD</span></div><div class="mb-3"><strong class="d-block">Total dépenses</strong><span class="text-danger">{{ tresorerie.depenses.CDF|floatformat:2 }} CDF · {{ tresorerie.depenses.USD|floatformat:2 }} USD</span></div><div class="border rounded-3 bg-light p-3"><strong>Solde disponible</strong><span class="d-block fs-5 fw-bold">{{ tresorerie.solde.CDF|floatformat:2 }} CDF</span><span class="d-block">{{ tresorerie.solde.USD|floatformat:2 }} USD</span></div></article></div>
+<section class="row g-3 mb-3 app-treasurer__workspace">
+    <div class="col-12 col-xl-8">
+        <article class="app-dashboard__panel app-treasurer__panel h-100">
+            <header class="app-treasurer__panel-header">
+                <div>
+                    <span><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
+                    <div><h2>Dernières opérations financières</h2><p>Encaissements et décaissements récemment enregistrés.</p></div>
+                </div>
+                <a href="{% url 'liste_cotisations' %}">Voir les cotisations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </header>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 app-treasurer__operations">
+                    <thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Montant</th><th>Mode</th></tr></thead>
+                    <tbody>
+                        {% for operation in tresorerie.operations_recentes %}
+                            <tr>
+                                <td><time datetime="{{ operation.date|date:'Y-m-d' }}"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ operation.date|date:"d/m/Y" }}</time></td>
+                                <td><strong>{{ operation.description }}</strong><small>{{ operation.detail }}</small></td>
+                                <td><span class="app-treasurer__operation-type app-treasurer__operation-type--{% if operation.type == 'Recette' %}income{% else %}expense{% endif %}"><i class="bi bi-arrow-{% if operation.type == 'Recette' %}down{% else %}up{% endif %}-left" aria-hidden="true"></i>{{ operation.type }}</span></td>
+                                <td><b class="app-treasurer__amount app-treasurer__amount--{% if operation.type == 'Recette' %}income{% else %}expense{% endif %}">{% if operation.type == 'Recette' %}+{% else %}-{% endif %} {{ operation.montant|floatformat:2 }} {{ operation.devise|default:"" }}</b></td>
+                                <td><span class="app-treasurer__payment-mode">{{ operation.mode }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5"><div class="app-treasurer__empty"><i class="bi bi-receipt" aria-hidden="true"></i><strong>Aucune opération enregistrée</strong><span>Les prochaines transactions apparaîtront ici.</span></div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-xl-4">
+        <article class="app-dashboard__panel app-treasurer__panel app-treasurer__panel--situation h-100">
+            <header class="app-treasurer__panel-header">
+                <div>
+                    <span><i class="bi bi-pie-chart" aria-hidden="true"></i></span>
+                    <div><h2>Situation financière</h2><p>Synthèse globale par devise.</p></div>
+                </div>
+            </header>
+            <div class="app-treasurer__situation-row app-treasurer__situation-row--income">
+                <span><i class="bi bi-arrow-down-left" aria-hidden="true"></i></span>
+                <div><small>Total recettes</small><strong>{{ tresorerie.recettes.CDF|floatformat:2 }} CDF</strong><em>{{ tresorerie.recettes.USD|floatformat:2 }} USD</em></div>
+            </div>
+            <div class="app-treasurer__situation-row app-treasurer__situation-row--expense">
+                <span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+                <div><small>Total dépenses</small><strong>{{ tresorerie.depenses.CDF|floatformat:2 }} CDF</strong><em>{{ tresorerie.depenses.USD|floatformat:2 }} USD</em></div>
+            </div>
+            <div class="app-treasurer__balance">
+                <div><span>Solde disponible</span><i class="bi bi-shield-check" aria-hidden="true"></i></div>
+                <strong>{{ tresorerie.solde.CDF|floatformat:2 }} CDF</strong>
+                <small>{{ tresorerie.solde.USD|floatformat:2 }} USD</small>
+            </div>
+        </article>
+    </div>
 </section>
 
-<section class="app-dashboard__panel"><h2 class="app-dashboard__panel-title">Actions rapides</h2><div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="{% url 'ajouter_cotisation' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Enregistrer une cotisation</a><a class="btn btn-outline-success" href="{% url 'ajouter_recette' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Enregistrer une recette</a><a class="btn btn-outline-danger" href="{% url 'ajouter_depense' %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Enregistrer une dépense</a><a class="btn btn-outline-primary" href="{% url 'liste_cotisations' %}"><i class="bi bi-people me-1" aria-hidden="true"></i> Liste des cotisants</a><a class="btn btn-outline-primary" href="{% url 'liste_recettes' %}"><i class="bi bi-arrow-down-circle me-1" aria-hidden="true"></i> Recettes</a><a class="btn btn-outline-primary" href="{% url 'liste_depenses' %}"><i class="bi bi-arrow-up-circle me-1" aria-hidden="true"></i> Dépenses</a><a class="btn btn-outline-primary" href="{% url 'statistiques_financieres' %}"><i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i> Statistiques financières</a><a class="btn btn-outline-primary" href="{% url 'centre_rapports_financiers' %}"><i class="bi bi-file-earmark-bar-graph me-1" aria-hidden="true"></i> Rapports financiers</a><a class="btn btn-outline-primary" href="{% url 'historique_financier' %}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i> Historique</a><a class="btn btn-outline-primary" href="{% url 'liste_lecteurs' %}"><i class="bi bi-person-badge me-1" aria-hidden="true"></i> Consulter les lecteurs</a><a class="btn btn-outline-primary" href="{% url 'liste_messes' %}"><i class="bi bi-calendar-week me-1" aria-hidden="true"></i> Planning des messes</a></div></section>
+<section class="app-dashboard__panel app-treasurer__panel app-treasurer__quick-actions">
+    <header class="app-treasurer__panel-header">
+        <div>
+            <span><i class="bi bi-lightning-charge" aria-hidden="true"></i></span>
+            <div><h2>Actions rapides</h2><p>Accédez directement aux opérations courantes.</p></div>
+        </div>
+    </header>
+    <div class="app-treasurer__actions">
+        <a class="app-treasurer__action app-treasurer__action--primary" href="{% url 'ajouter_cotisation' %}"><i class="bi bi-plus-circle" aria-hidden="true"></i><span><strong>Nouvelle cotisation</strong><small>Enregistrer un paiement</small></span></a>
+        <a class="app-treasurer__action app-treasurer__action--income" href="{% url 'ajouter_recette' %}"><i class="bi bi-arrow-down-circle" aria-hidden="true"></i><span><strong>Nouvelle recette</strong><small>Ajouter une entrée</small></span></a>
+        <a class="app-treasurer__action app-treasurer__action--expense" href="{% url 'ajouter_depense' %}"><i class="bi bi-arrow-up-circle" aria-hidden="true"></i><span><strong>Nouvelle dépense</strong><small>Ajouter une sortie</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'liste_cotisations' %}"><i class="bi bi-people" aria-hidden="true"></i><span><strong>Liste des cotisants</strong><small>Consulter les paiements</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'liste_recettes' %}"><i class="bi bi-journal-plus" aria-hidden="true"></i><span><strong>Recettes</strong><small>Historique des entrées</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'liste_depenses' %}"><i class="bi bi-journal-minus" aria-hidden="true"></i><span><strong>Dépenses</strong><small>Historique des sorties</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'statistiques_financieres' %}"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span><strong>Statistiques financières</strong><small>Analyser les tendances</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'centre_rapports_financiers' %}"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span><strong>Rapports financiers</strong><small>Exporter les données</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'historique_financier' %}"><i class="bi bi-clock-history" aria-hidden="true"></i><span><strong>Historique</strong><small>Voir les modifications</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'liste_lecteurs' %}"><i class="bi bi-person-badge" aria-hidden="true"></i><span><strong>Lecteurs</strong><small>Consulter le registre</small></span></a>
+        <a class="app-treasurer__action" href="{% url 'liste_messes' %}"><i class="bi bi-calendar-week" aria-hidden="true"></i><span><strong>Planning des messes</strong><small>Voir les programmations</small></span></a>
+    </div>
+</section>

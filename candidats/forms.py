@@ -1,10 +1,12 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import transaction
 
-from comptes.models import Role, Utilisateur
+from comptes.models import Utilisateur
 
+from .identite import trouver_dossier_existant
 from .models import Candidat
 
 
@@ -25,6 +27,24 @@ class CandidatForm(forms.ModelForm):
             widget = field.widget
             css_class = "form-select" if isinstance(widget, forms.Select) else "form-control"
             widget.attrs["class"] = css_class
+
+    def clean(self):
+        cleaned_data = super().clean()
+        dossier = trouver_dossier_existant(
+            nom=cleaned_data.get("nom", ""),
+            post_nom=cleaned_data.get("post_nom", ""),
+            prenom=cleaned_data.get("prenom", ""),
+            date_naissance=cleaned_data.get("date_naissance"),
+            email=cleaned_data.get("email", ""),
+            telephone=cleaned_data.get("telephone", ""),
+            exclure_pk=self.instance.pk,
+        )
+        if dossier is not None:
+            raise forms.ValidationError(
+                "Un dossier existe déjà pour cette personne. Ouvrez le dossier "
+                "existant au lieu d’en créer un second."
+            )
+        return cleaned_data
 
 
 class InscriptionCandidatForm(forms.ModelForm):
@@ -51,6 +71,7 @@ class InscriptionCandidatForm(forms.ModelForm):
             "lieu_naissance",
             "profession",
             "adresse",
+            "commune",
             "telephone",
             "email",
             "numero_bapteme",
@@ -75,6 +96,20 @@ class InscriptionCandidatForm(forms.ModelForm):
 
         self.fields["deja_lecteur"].label = "Avez-vous déjà été lecteur ?"
         self.fields["deja_lecteur"].widget.attrs["class"] = "form-check-input"
+        self.fields["carte_bapteme"].required = True
+        self.fields["carte_bapteme"].error_messages["required"] = (
+            "La carte de baptême est obligatoire pour déposer votre candidature."
+        )
+        self.fields["carte_bapteme"].validators.append(
+            FileExtensionValidator(
+                allowed_extensions=("pdf", "jpg", "jpeg", "png"),
+                message="Déposez la carte au format PDF, JPG, JPEG ou PNG.",
+            )
+        )
+        self.fields["carte_bapteme"].widget.attrs.update({
+            "required": True,
+            "accept": ".pdf,.jpg,.jpeg,.png",
+        })
         self.fields["lettre_confirmation"].label = (
             "Lettre de confirmation ou de transfert"
         )
@@ -98,6 +133,19 @@ class InscriptionCandidatForm(forms.ModelForm):
                 "lettre_confirmation",
                 "Veuillez joindre votre lettre de confirmation ou de transfert.",
             )
+        dossier = trouver_dossier_existant(
+            nom=cleaned_data.get("nom", ""),
+            post_nom=cleaned_data.get("post_nom", ""),
+            prenom=cleaned_data.get("prenom", ""),
+            date_naissance=cleaned_data.get("date_naissance"),
+            email=cleaned_data.get("email", ""),
+            telephone=cleaned_data.get("telephone", ""),
+        )
+        if dossier is not None:
+            raise forms.ValidationError(
+                "Votre dossier existe déjà dans le système. Connectez-vous avec "
+                "votre compte existant ou contactez le secrétariat."
+            )
         return cleaned_data
 
     def clean_username(self):
@@ -108,7 +156,10 @@ class InscriptionCandidatForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data.get("email")
-        if email and Utilisateur.objects.filter(email__iexact=email).exists():
+        if email and (
+            Utilisateur.objects.filter(email__iexact=email).exists()
+            or Candidat.objects.filter(email__iexact=email).exists()
+        ):
             raise forms.ValidationError("Cette adresse e-mail est déjà utilisée.")
         return email
 
@@ -116,9 +167,6 @@ class InscriptionCandidatForm(forms.ModelForm):
         """Crée le dossier et un compte candidat actif, limité à son espace."""
         with transaction.atomic():
             candidat = super().save(commit=False)
-            role_lecteur, _ = Role.objects.get_or_create(
-                nom_role=Role.Nom.LECTEUR,
-            )
             utilisateur = Utilisateur.objects.create_user(
                 username=self.cleaned_data["username"],
                 password=self.cleaned_data["password1"],
@@ -129,7 +177,6 @@ class InscriptionCandidatForm(forms.ModelForm):
                 sexe=candidat.sexe,
                 telephone=candidat.telephone.strip(),
                 adresse=candidat.adresse.strip(),
-                role=role_lecteur,
                 is_active=True,
                 actif=True,
             )
@@ -189,6 +236,7 @@ class ProfilCandidatForm(forms.ModelForm):
             "lieu_naissance",
             "profession",
             "adresse",
+            "commune",
             "telephone",
             "email",
             "photo",

@@ -1,0 +1,7 @@
+<nav class="app-discipline__nav" aria-label="Navigation disciplinaire">
+    <a href="{% url 'dashboard' %}"><i class="bi bi-grid-1x2" aria-hidden="true"></i> Accueil</a>
+    <a class="{% if 'reglement' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'liste_reglements' %}"><i class="bi bi-journal-text" aria-hidden="true"></i> Règlements</a>
+    {% if droits.sanctions %}
+        <a class="{% if 'sanction' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'liste_sanctions' %}"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> Sanctions</a>
+    {% endif %}
+</nav>

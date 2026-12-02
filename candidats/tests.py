@@ -1,8 +1,9 @@
 from datetime import date
 
 from django.contrib.auth import authenticate
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from comptes.models import Role, Utilisateur
@@ -14,6 +15,103 @@ from .models import Candidat
 
 
 class InscriptionCandidatFormTests(TestCase):
+    def donnees_inscription(self, **modifications):
+        donnees = {
+            "nom": "Mbuyi",
+            "post_nom": "Kalala",
+            "prenom": "Paul",
+            "sexe": "M",
+            "date_naissance": "1990-01-01",
+            "lieu_naissance": "Kinshasa",
+            "profession": "Enseignant",
+            "adresse": "Kinshasa",
+            "telephone": "0810000011",
+            "email": "paul.mbuyi@example.com",
+            "numero_bapteme": "BAP-NOUVEAU-001",
+            "username": "paul-mbuyi-nouveau",
+            "password1": "MotDePasseTest!2026",
+            "password2": "MotDePasseTest!2026",
+        }
+        donnees.update(modifications)
+        return donnees
+
+    def test_inscription_refuse_un_email_deja_present_dans_un_dossier(self):
+        Candidat.objects.create(
+            nom="Autre",
+            post_nom="Personne",
+            prenom="Marie",
+            sexe="F",
+            date_naissance="1992-02-02",
+            lieu_naissance="Kinshasa",
+            profession="Infirmière",
+            adresse="Kinshasa",
+            telephone="0810000022",
+            email="paul.mbuyi@example.com",
+            numero_bapteme="BAP-ANCIEN-EMAIL",
+        )
+
+        form = InscriptionCandidatForm(data=self.donnees_inscription())
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+        self.assertIn("déjà utilisée", form.errors["email"][0])
+
+    def test_inscription_refuse_meme_identite_naissance_ou_telephone(self):
+        Candidat.objects.create(
+            nom="Mbuyi",
+            post_nom="Kalala",
+            prenom="Paul",
+            sexe="M",
+            date_naissance="1990-01-01",
+            lieu_naissance="Kinshasa",
+            profession="Enseignant",
+            adresse="Kinshasa",
+            telephone="0810000011",
+            email="ancien@example.com",
+            numero_bapteme="BAP-ANCIEN-IDENTITE",
+        )
+
+        form = InscriptionCandidatForm(data=self.donnees_inscription())
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("__all__", form.errors)
+        self.assertIn("dossier existe déjà", form.errors["__all__"][0])
+
+    def test_homonyme_reel_reste_autorise(self):
+        Candidat.objects.create(
+            nom="Mbuyi",
+            post_nom="Kalala",
+            prenom="Paul",
+            sexe="M",
+            date_naissance="1980-03-03",
+            lieu_naissance="Matadi",
+            profession="Commerçant",
+            adresse="Matadi",
+            telephone="0990000099",
+            email="homonyme@example.com",
+            numero_bapteme="BAP-HOMONYME-001",
+        )
+
+        form = InscriptionCandidatForm(
+            data=self.donnees_inscription(),
+            files={
+                "carte_bapteme": SimpleUploadedFile(
+                    "carte-homonyme.pdf",
+                    b"Carte de bapteme homonyme",
+                    content_type="application/pdf",
+                ),
+            },
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_carte_bapteme_est_obligatoire_au_depot(self):
+        form = InscriptionCandidatForm(data=self.donnees_inscription())
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("carte_bapteme", form.errors)
+        self.assertIn("obligatoire", form.errors["carte_bapteme"][0])
+
     def test_lettre_requise_pour_un_ancien_lecteur(self):
         form = InscriptionCandidatForm(
             data={
@@ -48,23 +146,30 @@ class InscriptionCandidatFormTests(TestCase):
                 "lieu_naissance": "Kinshasa",
                 "profession": "Enseignant",
                 "adresse": "Kinshasa",
+                "commune": "Limete",
                 "telephone": "0812345678",
                 "email": "jean.bosco@example.com",
                 "numero_bapteme": "BAP-2026-001",
                 "username": "jean-bosco",
                 "password1": "MotDePasseSolide!2026",
                 "password2": "MotDePasseSolide!2026",
+                "carte_bapteme": SimpleUploadedFile(
+                    "carte-jean-bosco.pdf",
+                    b"Carte de bapteme Jean Bosco",
+                    content_type="application/pdf",
+                ),
             },
         )
 
         self.assertRedirects(response, reverse("login"))
         candidat = Candidat.objects.get(utilisateur__username="jean-bosco")
         utilisateur = candidat.utilisateur
+        self.assertEqual(candidat.commune, "Limete")
         self.assertIsNotNone(utilisateur)
         self.assertTrue(utilisateur.is_active)
         self.assertTrue(utilisateur.actif)
         self.assertTrue(utilisateur.check_password("MotDePasseSolide!2026"))
-        self.assertEqual(utilisateur.role.nom_role, Role.Nom.LECTEUR)
+        self.assertIsNone(utilisateur.role)
         self.assertFalse(possede_acces(utilisateur, "messes"))
         self.assertIsNotNone(
             authenticate(username="jean-bosco", password="MotDePasseSolide!2026")
@@ -171,6 +276,11 @@ class AdmissionCandidatTests(TestCase):
                 "username": "david-ilunga",
                 "password1": "MotDePasseSolide!2026",
                 "password2": "MotDePasseSolide!2026",
+                "carte_bapteme": SimpleUploadedFile(
+                    "carte-david-ilunga.pdf",
+                    b"Carte de bapteme David Ilunga",
+                    content_type="application/pdf",
+                ),
             },
         )
         self.assertRedirects(depot, reverse("login"))
@@ -192,9 +302,13 @@ class AdmissionCandidatTests(TestCase):
         )
         self.assertRedirects(liberation, reverse("candidats_en_formation"))
         candidat.refresh_from_db()
-        self.assertEqual(candidat.statut, "ADMIS")
+        self.assertEqual(candidat.statut, "LIBERE")
+        self.assertFalse(Lecteur.objects.filter(candidat=candidat).exists())
 
         self.client.force_login(president)
+        liste_avant_validation = self.client.get(reverse("liste_lecteurs"))
+        self.assertNotContains(liste_avant_validation, "Ilunga Kabasele David")
+
         transformation = self.client.post(
             reverse("transformer_en_lecteur", args=[candidat.pk]),
             {
@@ -208,8 +322,15 @@ class AdmissionCandidatTests(TestCase):
         self.assertRedirects(transformation, reverse("liste_lecteurs"))
 
         lecteur = Lecteur.objects.get(candidat=candidat)
+        candidat.refresh_from_db()
         compte.refresh_from_db()
+        self.assertEqual(candidat.statut, "ADMIS")
+        self.assertContains(
+            self.client.get(reverse("liste_lecteurs")),
+            "Ilunga Kabasele David",
+        )
         self.assertEqual(lecteur.utilisateur, compte)
+        self.assertEqual(compte.role.nom_role, Role.Nom.LECTEUR)
         self.assertTrue(compte.is_active)
         self.assertTrue(compte.actif)
         self.assertIsNotNone(
@@ -228,11 +349,9 @@ class AdmissionCandidatTests(TestCase):
             password="mot-de-passe-test",
             role=role_president,
         )
-        role_lecteur, _ = Role.objects.get_or_create(nom_role=Role.Nom.LECTEUR)
         compte_candidat = Utilisateur.objects.create_user(
             username="candidat-avec-compte",
             password="MotDePasseSolide!2026",
-            role=role_lecteur,
             is_active=False,
             actif=False,
         )
@@ -247,7 +366,7 @@ class AdmissionCandidatTests(TestCase):
             adresse="Kinshasa",
             telephone="0800000000",
             numero_bapteme="BAP-1",
-            statut="ADMIS",
+            statut="LIBERE",
             utilisateur=compte_candidat,
         )
         self.client.force_login(president)
@@ -267,6 +386,7 @@ class AdmissionCandidatTests(TestCase):
         lecteur = Lecteur.objects.get(candidat=candidat)
         compte_candidat.refresh_from_db()
         self.assertEqual(lecteur.utilisateur, compte_candidat)
+        self.assertEqual(compte_candidat.role.nom_role, Role.Nom.LECTEUR)
         self.assertTrue(compte_candidat.is_active)
         self.assertTrue(compte_candidat.actif)
         self.assertIsNotNone(
@@ -374,6 +494,9 @@ class AdmissionCandidatTests(TestCase):
         candidat.refresh_from_db()
         self.assertEqual(candidat.statut, "FORMATION")
 
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    )
     def test_secretaire_accepte_puis_refuse_avec_un_motif(self):
         role, _ = Role.objects.get_or_create(nom_role=Role.Nom.SECRETAIRE)
         secretaire = Utilisateur.objects.create_user(
@@ -381,11 +504,17 @@ class AdmissionCandidatTests(TestCase):
             password="mot-de-passe-test",
             role=role,
         )
+        compte_candidat = Utilisateur.objects.create_user(
+            username="candidat-traitement",
+            password="mot-de-passe-test",
+            email="david.ngoma@example.com",
+        )
         candidat = Candidat.objects.create(
             nom="Ngoma", post_nom="B.", prenom="David", sexe="M",
             date_naissance=date(1991, 3, 3), lieu_naissance="Kinshasa",
             profession="Commerçant", adresse="Kinshasa", telephone="0800000012",
-            numero_bapteme="BAP-3", statut="ATTENTE",
+            email="david.ngoma@example.com", numero_bapteme="BAP-3",
+            statut="ATTENTE", utilisateur=compte_candidat,
         )
         self.client.force_login(secretaire)
 
@@ -393,6 +522,12 @@ class AdmissionCandidatTests(TestCase):
         self.assertRedirects(accepte, reverse("detail_candidat", args=[candidat.pk]))
         candidat.refresh_from_db()
         self.assertEqual(candidat.statut, "ACCEPTEE")
+        self.assertTrue(Notification.objects.filter(
+            utilisateur=compte_candidat,
+            titre="Candidature acceptée",
+        ).exists())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["david.ngoma@example.com"])
 
         refuse = self.client.post(reverse("refuser_candidature", args=[candidat.pk]), {
             "motif_refus": "Dossier incomplet.",
@@ -439,7 +574,7 @@ class AdmissionCandidatTests(TestCase):
         self.assertRedirects(response, reverse("candidats_en_formation"))
         self.assertFalse(Lecteur.objects.filter(candidat=candidat).exists())
         candidat.refresh_from_db()
-        self.assertEqual(candidat.statut, "ADMIS")
+        self.assertEqual(candidat.statut, "LIBERE")
         self.assertFalse(candidat.deja_lecteur)
         response = self.client.post(
             reverse("transformer_en_lecteur", args=[candidat.pk]),

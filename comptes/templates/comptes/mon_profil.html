@@ -3,19 +3,22 @@
 
 {% block title %}Mon profil{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
+
 {% block content %}
 <main class="container py-4 py-lg-5 app-profile" style="max-width: 960px;">
     <header class="app-profile__hero d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <span class="app-profile__avatar">{% if request.user.photo %}<img src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.get_full_name|default:request.user.username }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</span>
-            <div><p class="app-profile__eyebrow"><i class="bi bi-person-vcard" aria-hidden="true"></i> Espace personnel</p><h1 class="h3 mb-1">Mon profil</h1><p class="mb-0">Complétez vos coordonnées personnelles. Votre rôle reste géré par le Président.</p></div>
+            <div><p class="app-profile__eyebrow"><i class="bi bi-person-vcard" aria-hidden="true"></i> Espace personnel</p><h1 class="h3 mb-1">Mon profil</h1><p class="mb-0">Vos modifications actualisent immédiatement votre fiche officielle consultée par les responsables.</p></div>
         </div>
-        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
     </header>
+    <section class="app-profile-context" aria-label="Résumé du compte"><div><i class="bi bi-at" aria-hidden="true"></i><span><small>Nom d’utilisateur</small><strong>{{ request.user.username }}</strong></span></div><div><i class="bi bi-person-badge" aria-hidden="true"></i><span><small>Fonction actuelle</small><strong>{{ request.user.nom_fonction_active|default:"Utilisateur" }}</strong></span></div><div><i class="bi bi-envelope" aria-hidden="true"></i><span><small>Adresse électronique</small><strong>{{ request.user.email|default:"Non renseignée" }}</strong></span></div></section>
     <form method="post" enctype="multipart/form-data" class="card border-0 shadow-sm app-profile__form" novalidate>
         {% csrf_token %}
         <div class="card-body p-4">
-            <div class="app-profile__form-heading"><span aria-hidden="true"><i class="bi bi-pencil-square"></i></span><div><h2>Mes informations</h2><p>Les champs ci-dessous sont visibles uniquement dans votre espace sécurisé.</p></div></div>
+            <div class="app-profile__form-heading"><span aria-hidden="true"><i class="bi bi-pencil-square"></i></span><div><h2>Mes informations</h2><p>Après l’enregistrement, les mêmes informations apparaîtront partout dans l’application.</p></div></div>
             {{ form.non_field_errors }}
             <div class="row g-3">{% for field in form %}<div class="col-12 {% if field.name != 'adresse' and field.name != 'photo' %}col-md-6{% endif %} app-profile__field{% if field.name == 'photo' %} app-profile__field--photo{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
         </div>
@@ -23,3 +26,5 @@
     </form>
 </main>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script>{% endblock %}

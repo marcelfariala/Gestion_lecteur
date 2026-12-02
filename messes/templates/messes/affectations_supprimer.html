@@ -1,1 +1,36 @@
-{% extends 'base.html' %}{% block title %}Supprimer une programmation{% endblock %}{% block content %}<main class="container py-5" style="max-width:650px"><div class="card border-danger"><div class="card-body"><h1 class="h4 text-danger">Supprimer cette programmation ?</h1><p>{{ affectation.lecteur.candidat }} ne sera plus programmé(e) pour {{ affectation.messe }}.</p><form method="post">{% csrf_token %}<a class="btn btn-outline-secondary" href="{% url 'liste_affectations' %}">Annuler</a><button class="btn btn-danger">Supprimer</button></form></div></div></main>{% endblock %}
+{% extends 'base.html' %}
+
+{% block title %}Supprimer une programmation{% endblock %}
+
+{% block content %}
+<main class="container py-5 ui-confirmation-page">
+    <div class="card border-danger">
+        <div class="card-body">
+            <h1 class="h4 text-danger">Retirer ce lecteur du programme&nbsp;?</h1>
+            <p class="mb-2">
+                <strong>{{ affectation.lecteur.candidat }}</strong> ne sera plus
+                programmé(e) pour <strong>{{ affectation.messe }}</strong>.
+            </p>
+            <p class="text-muted">
+                Messe du {{ affectation.messe.date_messe|date:"d/m/Y" }} à
+                {{ affectation.messe.heure_debut|time:"H:i" }} ·
+                {{ affectation.get_role_liturgique_display }}.
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                {% if retour_detail %}<input type="hidden" name="retour_detail" value="1">{% endif %}
+                <a
+                    class="btn btn-outline-secondary"
+                    href="{% if retour_detail %}{% url 'detail_messe' affectation.messe_id %}{% else %}{% url 'liste_affectations' %}{% endif %}"
+                >
+                    Annuler
+                </a>
+                <button class="btn btn-danger" type="submit">
+                    <i class="bi bi-person-dash me-1" aria-hidden="true"></i>
+                    Confirmer le retrait
+                </button>
+            </form>
+        </div>
+    </div>
+</main>
+{% endblock %}

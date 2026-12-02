@@ -1,0 +1,274 @@
+<section class="app-officer__hero {% if est_disciplinaire %}app-officer__hero--discipline{% else %}app-officer__hero--vice{% endif %}" aria-labelledby="titre-espace-responsable">
+    <div class="app-officer__hero-main">
+        <span aria-hidden="true"><i class="bi {% if est_disciplinaire %}bi-shield-fill-check{% else %}bi-compass-fill{% endif %}"></i></span>
+        <div>
+            <p class="app-officer__eyebrow">
+                <i class="bi bi-stars" aria-hidden="true"></i>
+                {% if est_disciplinaire %}Suivi et discipline{% else %}Direction et supervision{% endif %}
+            </p>
+            <h1 id="titre-espace-responsable">
+                Bienvenue, <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+            </h1>
+            <p>
+                {% if est_disciplinaire %}
+                    Vue de suivi des lecteurs et réunions. Contrôlez l’assiduité et accompagnez les situations particulières avec clarté.
+                {% else %}
+                    Vue de suivi des activités autorisées. Supervisez les opérations de la Commission et soutenez la présidence dans ses décisions.
+                {% endif %}
+            </p>
+            <div>
+                <span><i class="bi {% if est_disciplinaire %}bi-shield-check{% else %}bi-diagram-3{% endif %}" aria-hidden="true"></i> {{ role_actuel }}</span>
+                <span><i class="bi bi-eye-fill" aria-hidden="true"></i> Vue opérationnelle</span>
+            </div>
+        </div>
+    </div>
+    <div class="app-officer__hero-actions" aria-label="Actions principales">
+        {% if est_disciplinaire %}
+            <a href="{% url 'feuilles_presences' %}"><i class="bi bi-clipboard2-check" aria-hidden="true"></i><span>Gérer les présences</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a href="{% url 'ajouter_reunion' %}"><i class="bi bi-calendar2-plus" aria-hidden="true"></i><span>Planifier une réunion</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        {% else %}
+            <a href="{% url 'statistiques' %}"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Voir les statistiques</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a href="{% url 'rapports' %}"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Consulter les rapports</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="row g-3 mb-3" aria-label="Indicateurs du rôle">
+    {% for indicateur in indicateurs %}
+        <div class="col-6 col-lg-4 col-xxl-3">
+            <article class="app-officer__stat app-officer__stat--{{ indicateur.couleur }}">
+                <div>
+                    <span><i class="bi {{ indicateur.icone }}" aria-hidden="true"></i></span>
+                    <small>{% if forloop.first %}Vue principale{% else %}Suivi{% endif %}</small>
+                </div>
+                <strong>{{ indicateur.valeur }}</strong>
+                <p>{{ indicateur.libelle }}</p>
+                {% if indicateur.libelle == "Candidats" %}
+                    <a href="{% url 'liste_candidats' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% elif indicateur.libelle == "Lecteurs" %}
+                    <a href="{% url 'liste_lecteurs' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% elif indicateur.libelle == "Réunions" %}
+                    <a href="{% url 'liste_reunions' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% elif indicateur.libelle == "Messes" %}
+                    <a href="{% url 'liste_messes' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% elif indicateur.libelle == "Cotisations" %}
+                    <a href="{% url 'liste_cotisations' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% elif indicateur.libelle == "Formations" %}
+                    <a href="{% url 'liste_formations' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% elif indicateur.libelle == "Évaluations" %}
+                    <a href="{% url 'liste_evaluations' %}">Consulter <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                {% endif %}
+            </article>
+        </div>
+    {% empty %}
+        <div class="col-12"><p class="app-dashboard__empty-state">Aucun indicateur n’est disponible pour ce rôle.</p></div>
+    {% endfor %}
+</section>
+
+<section class="row g-3 mb-3">
+    <div class="col-12 col-xl-5">
+        <article class="app-dashboard__panel app-officer__panel h-100">
+            <header class="app-officer__panel-header">
+                <div>
+                    <span><i class="bi bi-person-check-fill" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Assiduité du mois</h2>
+                        <p>Lecture synthétique des présences en réunion</p>
+                    </div>
+                </div>
+                <a href="{% url 'feuilles_presences' %}">Détails <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </header>
+
+            <div class="app-officer__attendance">
+                <div class="app-officer__attendance-score">
+                    <div>
+                        <strong>{% if responsable.presences.taux is not None %}{{ responsable.presences.taux }}<small>%</small>{% else %}—{% endif %}</strong>
+                        <span>Taux de présence</span>
+                    </div>
+                </div>
+                <div class="app-officer__attendance-breakdown">
+                    <div><span><i class="bi bi-circle-fill"></i> Présents</span><strong>{{ responsable.presences.present }}</strong></div>
+                    <div><span><i class="bi bi-circle-fill"></i> Absents</span><strong>{{ responsable.presences.absent }}</strong></div>
+                    <div><span><i class="bi bi-circle-fill"></i> Excusés</span><strong>{{ responsable.presences.excuse }}</strong></div>
+                    <p>{{ responsable.presences.total }} présence{{ responsable.presences.total|pluralize }} enregistrée{{ responsable.presences.total|pluralize }}</p>
+                </div>
+            </div>
+
+            {% if responsable.presences_a_suivre %}
+                <div class="app-officer__followups">
+                    <p>Situations récentes à vérifier</p>
+                    {% for presence in responsable.presences_a_suivre|slice:":3" %}
+                        <div>
+                            {% if presence.lecteur.candidat.photo %}
+                                <img src="{{ presence.lecteur.candidat.photo.url }}" alt="">
+                            {% else %}
+                                <span aria-hidden="true">{{ presence.lecteur.candidat.prenom|default:presence.lecteur.candidat.nom|first|upper }}</span>
+                            {% endif %}
+                            <section>
+                                <strong>{{ presence.lecteur.candidat }}</strong>
+                                <small>{{ presence.reunion.titre }} · {{ presence.reunion.date_reunion|date:"d/m/Y" }}</small>
+                            </section>
+                            <b class="app-officer__presence app-officer__presence--{{ presence.statut_presence|lower }}">{{ presence.get_statut_presence_display }}</b>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </article>
+    </div>
+
+    <div class="col-12 col-xl-7">
+        <article class="app-dashboard__panel app-officer__panel h-100">
+            <header class="app-officer__panel-header">
+                <div>
+                    <span><i class="bi bi-calendar2-week-fill" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>Prochaines activités</h2>
+                        <p>Réunions et célébrations programmées</p>
+                    </div>
+                </div>
+                <small class="app-officer__counter">{{ prochains_evenements|length }} à venir</small>
+            </header>
+
+            {% if prochains_evenements %}
+                <div class="app-officer__agenda">
+                    {% for evenement in prochains_evenements %}
+                        <article>
+                            <div class="app-officer__agenda-date">
+                                <strong>{{ evenement.date|date:"d" }}</strong>
+                                <span>{{ evenement.date|date:"M"|upper }}</span>
+                            </div>
+                            <div>
+                                <small><i class="bi {% if evenement.type == 'Messe' %}bi-book-half{% else %}bi-people-fill{% endif %}" aria-hidden="true"></i> {{ evenement.type }}</small>
+                                <h3>{{ evenement.titre }}</h3>
+                                <p><i class="bi bi-clock" aria-hidden="true"></i> {{ evenement.heure|time:"H:i" }}{% if evenement.lieu %} <i class="bi bi-geo-alt ms-2" aria-hidden="true"></i> {{ evenement.lieu }}{% endif %}</p>
+                            </div>
+                            <span class="app-officer__agenda-status">Programmé</span>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="app-officer__empty">
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                    <strong>Aucune activité à venir</strong>
+                    <span>Le calendrier opérationnel est actuellement libre.</span>
+                </div>
+            {% endif %}
+        </article>
+    </div>
+</section>
+
+{% if est_vice_president %}
+    <section class="row g-3">
+        <div class="col-12 col-xl-8">
+            <article class="app-dashboard__panel app-officer__panel h-100">
+                <header class="app-officer__panel-header">
+                    <div>
+                        <span><i class="bi bi-person-plus-fill" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Derniers candidats inscrits</h2>
+                            <p>Dossiers récemment intégrés au parcours d’admission</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'liste_candidats' %}">Voir tous <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </header>
+
+                <div class="table-responsive">
+                    <table class="table app-officer__table align-middle mb-0">
+                        <thead><tr><th scope="col">Candidat</th><th scope="col">Contact</th><th scope="col">Statut</th><th scope="col">Inscription</th></tr></thead>
+                        <tbody>
+                            {% for candidat in candidats_recents %}
+                                <tr>
+                                    <td>
+                                        <div class="app-officer__person">
+                                            {% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="">{% else %}<span aria-hidden="true">{{ candidat.prenom|default:candidat.nom|first|upper }}</span>{% endif %}
+                                            <div><strong>{{ candidat }}</strong><small>Dossier candidat</small></div>
+                                        </div>
+                                    </td>
+                                    <td>{{ candidat.telephone|default:"—" }}</td>
+                                    <td><span class="app-officer__candidate-status">{{ candidat.get_statut_display }}</span></td>
+                                    <td><time datetime="{{ candidat.date_inscription|date:'c' }}">{{ candidat.date_inscription|date:"d/m/Y" }}</time></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="4"><div class="app-officer__table-empty"><i class="bi bi-person-check" aria-hidden="true"></i><span>Aucun candidat enregistré pour le moment.</span></div></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </div>
+        <div class="col-12 col-xl-4">
+            <article class="app-dashboard__panel app-officer__panel h-100">
+                <header class="app-officer__panel-header">
+                    <div>
+                        <span><i class="bi bi-grid-fill" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Centre de supervision</h2>
+                            <p>Accès rapide aux domaines stratégiques</p>
+                        </div>
+                    </div>
+                </header>
+                <div class="app-officer__quick-links">
+                    <a href="{% url 'liste_candidats' %}"><i class="bi bi-person-plus" aria-hidden="true"></i><span><strong>Candidatures</strong><small>{{ responsable.candidatures_en_attente }} en attente</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i><span><strong>Formations</strong><small>{{ responsable.formations_en_cours }} en cours</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_cotisations' %}"><i class="bi bi-wallet2" aria-hidden="true"></i><span><strong>Cotisations</strong><small>Situation financière</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_documents' %}"><i class="bi bi-folder2-open" aria-hidden="true"></i><span><strong>Documents</strong><small>Archives autorisées</small></span><i class="bi bi-chevron-right"></i></a>
+                </div>
+            </article>
+        </div>
+    </section>
+{% else %}
+    <section class="row g-3">
+        <div class="col-12 col-xl-7">
+            <article class="app-dashboard__panel app-officer__panel h-100">
+                <header class="app-officer__panel-header">
+                    <div>
+                        <span><i class="bi bi-shield-exclamation" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Lecteurs à suivre</h2>
+                            <p>Situations particulières actuellement enregistrées</p>
+                        </div>
+                    </div>
+                    <a href="{% url 'liste_lecteurs' %}">Registre complet <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </header>
+                {% if responsable.lecteurs_a_suivre %}
+                    <div class="app-officer__readers">
+                        {% for lecteur in responsable.lecteurs_a_suivre %}
+                            <article>
+                                {% if lecteur.candidat.photo %}<img src="{{ lecteur.candidat.photo.url }}" alt="">{% else %}<span aria-hidden="true">{{ lecteur.candidat.prenom|default:lecteur.candidat.nom|first|upper }}</span>{% endif %}
+                                <div><strong>{{ lecteur.candidat }}</strong><small>{{ lecteur.numero_lecteur }} · {{ lecteur.get_niveau_display }}</small></div>
+                                <b class="app-officer__reader-status app-officer__reader-status--{{ lecteur.statut|lower }}">{{ lecteur.get_statut_display }}</b>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="app-officer__empty app-officer__empty--compact">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        <strong>Aucune situation particulière</strong>
+                        <span>Tous les lecteurs enregistrés sont actuellement actifs.</span>
+                    </div>
+                {% endif %}
+            </article>
+        </div>
+        <div class="col-12 col-xl-5">
+            <article class="app-dashboard__panel app-officer__panel h-100">
+                <header class="app-officer__panel-header">
+                    <div>
+                        <span><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i></span>
+                        <div>
+                            <h2>Actions de suivi</h2>
+                            <p>Outils opérationnels du disciplinaire</p>
+                        </div>
+                    </div>
+                </header>
+                <div class="app-officer__quick-links app-officer__quick-links--discipline">
+                    <a href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span><strong>Registre des lecteurs</strong><small>{{ responsable.lecteurs_actifs }} actifs sur {{ responsable.lecteurs_total }}</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'feuilles_presences' %}"><i class="bi bi-person-check" aria-hidden="true"></i><span><strong>Feuilles de présences</strong><small>Contrôler l’assiduité</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i><span><strong>Réunions</strong><small>{{ responsable.reunions_a_venir }} à venir</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_messes' %}"><i class="bi bi-book-half" aria-hidden="true"></i><span><strong>Programme des messes</strong><small>Consulter le calendrier</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_reglements' %}"><i class="bi bi-journal-text" aria-hidden="true"></i><span><strong>Règlements</strong><small>Rédiger et publier</small></span><i class="bi bi-chevron-right"></i></a>
+                    <a href="{% url 'liste_sanctions' %}"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><span><strong>Sanctions</strong><small>Consigner les manquements</small></span><i class="bi bi-chevron-right"></i></a>
+                </div>
+            </article>
+        </div>
+    </section>
+{% endif %}

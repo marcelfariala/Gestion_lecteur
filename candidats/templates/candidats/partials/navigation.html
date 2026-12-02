@@ -1,6 +1,6 @@
 <nav class="app-dashboard__nav" aria-label="Navigation principale">
     <p class="app-dashboard__section-title">Menu principal</p>
-    <a class="app-dashboard__nav-link" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+    <a class="app-dashboard__nav-link" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Accueil</a>
     <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'liste_candidats' %}"><i class="bi bi-people" aria-hidden="true"></i> Candidats</a>
     {% if droits.consultation_lecteurs %}<a class="app-dashboard__nav-link" href="{% url 'liste_lecteurs' %}"><i class="bi bi-person-badge" aria-hidden="true"></i> Lecteurs</a>{% endif %}
     {% if droits.reunions %}<a class="app-dashboard__nav-link" href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> Réunions</a>{% endif %}

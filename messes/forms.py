@@ -10,9 +10,28 @@ from .models import (
     Affectation,
     DisponibiliteLecteur,
     HistoriqueMesse,
+    LectureLiturgique,
     Messe,
     RemplacementMesse,
 )
+
+
+class LecteurAvecNiveauChoiceField(forms.ModelChoiceField):
+    """Affiche une identité lisible et le niveau utile à la programmation."""
+
+    def label_from_instance(self, lecteur):
+        return f"{lecteur} — niveau {lecteur.get_niveau_display()}"
+
+
+class LectureLiturgiqueChoiceField(forms.ModelChoiceField):
+    """Distingue clairement les formes longue et brève d'une lecture."""
+
+    def label_from_instance(self, lecture):
+        titre = f" — {lecture.titre}" if lecture.titre else ""
+        return (
+            f"{lecture.get_variante_display()} — "
+            f"{lecture.reference_biblique}{titre}"
+        )
 
 
 class MesseForm(forms.ModelForm):
@@ -41,7 +60,11 @@ class MesseForm(forms.ModelForm):
         widgets = {
             "type_messe": forms.Select(attrs={"class": "form-select"}),
             "date_messe": forms.DateInput(
-                attrs={"class": "form-control", "type": "date"}
+                attrs={
+                    "class": "form-control",
+                    "type": "date",
+                    "aria-describedby": "app-liturgical-preview-status",
+                }
             ),
             "heure_debut": forms.TimeInput(
                 attrs={"class": "form-control", "type": "time"}
@@ -76,7 +99,7 @@ class AffectationForm(forms.ModelForm):
             "lecteur",
             "ordre",
             "role_liturgique",
-            "confirme",
+            "lecture_liturgique",
             "observation",
         ]
         widgets = {
@@ -86,7 +109,9 @@ class AffectationForm(forms.ModelForm):
                 attrs={"class": "form-control", "min": 1}
             ),
             "role_liturgique": forms.Select(attrs={"class": "form-select"}),
-            "confirme": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "lecture_liturgique": forms.Select(
+                attrs={"class": "form-select"}
+            ),
             "observation": forms.Textarea(
                 attrs={"class": "form-control", "rows": 3}
             ),
@@ -99,10 +124,8 @@ class AffectationForm(forms.ModelForm):
             "-heure_debut",
         )
         messe_id = self.data.get("messe") or getattr(
-            self.instance,
-            "messe_id",
-            None,
-        )
+            self.instance, "messe_id", None
+        ) or self.initial.get("messe")
         messe = Messe.objects.filter(pk=messe_id).first()
         lecteurs = (
             DisponibiliteLecteur.lecteurs_disponibles_pour(messe.date_messe)
@@ -114,6 +137,21 @@ class AffectationForm(forms.ModelForm):
             "candidat__post_nom",
             "candidat__prenom",
         )
+        self.fields["lecture_liturgique"].queryset = (
+            LectureLiturgique.objects.filter(
+                celebration=messe.celebration_liturgique
+            ).order_by("ordre")
+            if messe is not None and messe.celebration_liturgique_id
+            else LectureLiturgique.objects.none()
+        )
+        self.fields["lecture_liturgique"].required = False
+        self.fields["lecture_liturgique"].empty_label = (
+            "Aucune lecture précise"
+        )
+        self.fields["lecture_liturgique"].help_text = (
+            "La première lecture, le psaume ou la deuxième lecture "
+            "peuvent être liés au lecteur."
+        )
 
     def clean(self):
         cleaned_data = super().clean()
@@ -121,6 +159,7 @@ class AffectationForm(forms.ModelForm):
         lecteur = cleaned_data.get("lecteur")
         ordre = cleaned_data.get("ordre")
         role_liturgique = cleaned_data.get("role_liturgique")
+        lecture_liturgique = cleaned_data.get("lecture_liturgique")
         if not messe or not lecteur or not role_liturgique or not ordre:
             return cleaned_data
 
@@ -131,7 +170,7 @@ class AffectationForm(forms.ModelForm):
                 "ordre",
                 "Ce numéro de poste ne correspond pas au nombre de lecteurs requis.",
             )
-        elif role_liturgique != role_attendu:
+        elif role_liturgique != role_attendu and lecture_liturgique is None:
             self.add_error(
                 "role_liturgique",
                 "Le rôle choisi ne correspond pas à ce numéro de poste.",
@@ -183,6 +222,7 @@ class ProgrammationMesseForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.messe = messe
         self.postes = messe.postes_liturgiques_requis
+        self.lectures_par_ordre = {}
 
         lecteurs = DisponibiliteLecteur.lecteurs_disponibles_pour(
             messe.date_messe
@@ -197,18 +237,47 @@ class ProgrammationMesseForm(forms.Form):
         }
         for ordre, role in self.postes:
             champ = self.nom_champ(ordre)
-            self.fields[champ] = forms.ModelChoiceField(
+            lectures = messe.lectures_pour_role(role)
+            lecture = lectures.first()
+            self.lectures_par_ordre[ordre] = lecture
+            self.fields[champ] = LecteurAvecNiveauChoiceField(
                 label=self.libelle_poste(ordre, role),
                 queryset=lecteurs,
                 widget=forms.Select(attrs={"class": "form-select"}),
+                help_text=(
+                    f"Lecture associée : {lecture.reference_biblique}"
+                    if lecture is not None
+                    else "Ce poste n’est lié à aucune lecture biblique précise."
+                ),
             )
             affectation = affectations_existantes.get(ordre)
             if affectation is not None:
                 self.initial[champ] = affectation.lecteur_id
+            if lectures.count() > 1:
+                champ_lecture = self.nom_champ_lecture(ordre)
+                self.fields[champ_lecture] = LectureLiturgiqueChoiceField(
+                    label=f"Lecture exacte — {self.libelle_poste(ordre, role)}",
+                    queryset=lectures,
+                    widget=forms.Select(attrs={"class": "form-select"}),
+                    help_text=(
+                        "Repère conseillé : forme brève pour un débutant ; "
+                        "forme longue pour un lecteur confirmé. Le choix reste libre."
+                    ),
+                )
+                self.initial[champ_lecture] = (
+                    affectation.lecture_liturgique_id
+                    if affectation is not None
+                    and affectation.lecture_liturgique_id
+                    else lecture.pk
+                )
 
     @staticmethod
     def nom_champ(ordre):
         return f"lecteur_poste_{ordre}"
+
+    @staticmethod
+    def nom_champ_lecture(ordre):
+        return f"lecture_poste_{ordre}"
 
     @staticmethod
     def libelle_poste(ordre, role):
@@ -247,6 +316,10 @@ class ProgrammationMesseForm(forms.Form):
 
             for ordre, role in self.postes:
                 lecteur = self.cleaned_data[self.nom_champ(ordre)]
+                lecture = self.cleaned_data.get(
+                    self.nom_champ_lecture(ordre),
+                    self.lectures_par_ordre[ordre],
+                )
                 affectation = affectations_existantes.get(ordre)
                 if affectation is not None:
                     if (
@@ -256,12 +329,25 @@ class ProgrammationMesseForm(forms.Form):
                         raise ValidationError(
                             "Une affectation existante doit être modifiée depuis son historique."
                         )
+                    if affectation.lecture_liturgique_id != getattr(
+                        lecture,
+                        "pk",
+                        None,
+                    ):
+                        affectation.lecture_liturgique = lecture
+                        affectation.save(
+                            update_fields=[
+                                "lecture_liturgique",
+                                "updated_at",
+                            ]
+                        )
                     continue
                 affectation = Affectation.objects.create(
                     messe=self.messe,
                     lecteur=lecteur,
                     role_liturgique=role,
                     ordre=ordre,
+                    lecture_liturgique=lecture,
                 )
                 affectations_creees.append(affectation)
             if modifie_par is not None:
@@ -360,7 +446,16 @@ class ChoisirRemplacantForm(forms.Form):
                 )
 
             affectation.lecteur = lecteur
-            affectation.save(update_fields=["lecteur", "updated_at"])
+            affectation.confirme = False
+            affectation.confirme_le = None
+            affectation.save(
+                update_fields=[
+                    "lecteur",
+                    "confirme",
+                    "confirme_le",
+                    "updated_at",
+                ]
+            )
             remplacement.lecteur_remplacant = lecteur
             remplacement.statut = RemplacementMesse.Statut.ACCEPTE
             remplacement.traite_le = timezone.now()

@@ -1,11 +1,201 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Calendrier des messes{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
+
 {% block content %}
-<main class="container py-4 py-lg-5">
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><p class="text-primary fw-semibold mb-1">Gestion des messes</p><h1 class="h2 mb-1">Calendrier des messes</h1><p class="text-muted mb-0">{{ titre_periode }}</p></div><div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'tableau_bord_messes' %}">Tableau de bord</a><a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">Liste</a></div></header>
-    <form class="card card-body shadow-sm mb-4" method="get"><div class="row g-3 align-items-end"><div class="col-md-3"><label class="form-label" for="id_vue">Affichage</label><select class="form-select" id="id_vue" name="vue"><option value="mois"{% if vue == 'mois' %} selected{% endif %}>Par mois</option><option value="semaine"{% if vue == 'semaine' %} selected{% endif %}>Par semaine</option></select></div><div class="col-md-3"><label class="form-label" for="id_date_reference">Date de référence</label><input class="form-control" id="id_date_reference" type="date" name="date_reference" value="{{ date_reference }}"></div><div class="col-md-4"><label class="form-label" for="id_type_messe">Type de messe</label><select class="form-select" id="id_type_messe" name="type_messe"><option value="">Tous les types</option>{% for valeur, libelle in types_messe %}<option value="{{ valeur }}"{% if type_messe == valeur %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div><div class="col-md-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button></div></div></form>
-    <section class="card shadow-sm overflow-hidden"><div class="table-responsive"><table class="table mb-0 app-messes-calendar"><thead><tr><th>Lundi</th><th>Mardi</th><th>Mercredi</th><th>Jeudi</th><th>Vendredi</th><th>Samedi</th><th>Dimanche</th></tr></thead><tbody>{% for semaine in calendrier %}<tr>{% for jour in semaine %}<td class="{% if not jour.est_dans_periode %}bg-light text-muted{% endif %}{% if jour.est_aujourdhui %} app-messes-calendar__today{% endif %}"><strong>{{ jour.date|date:"d" }}</strong>{% for messe in jour.messes %}<article class="app-messes-calendar__event"><span>{{ messe.heure_debut|time:"H:i" }}</span><strong>{{ messe.get_type_messe_display }}</strong><small>{{ messe.nombre_affectations }}/{{ messe.nombre_lecteurs_requis }} lecteur{{ messe.nombre_lecteurs_requis|pluralize }}</small></article>{% empty %}<span class="d-block small text-muted mt-2">—</span>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+<main class="container-fluid px-3 px-xl-4 py-4 py-lg-5 app-mass-calendar">
+    <header class="app-mass-calendar__hero">
+        <div>
+            <p>
+                <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+                Gestion des messes
+            </p>
+            <h1>Calendrier des messes</h1>
+            <span>{{ titre_periode }}</span>
+        </div>
+        <div>
+            <a class="btn btn-outline-primary" href="{% url 'tableau_bord_messes' %}">
+                <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>
+                Accueil
+            </a>
+            <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">
+                <i class="bi bi-list-ul me-1" aria-hidden="true"></i>
+                Liste
+            </a>
+            {% if droits.gestion_messes %}
+                <a class="btn btn-primary" href="{% url 'ajouter_messe' %}">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+                    Nouvelle messe
+                </a>
+            {% endif %}
+        </div>
+    </header>
+
+    <form class="app-mass-calendar__filters" method="get">
+        <div>
+            <label for="id_vue">Affichage</label>
+            <select class="form-select" id="id_vue" name="vue">
+                <option value="mois"{% if vue == 'mois' %} selected{% endif %}>
+                    Par mois
+                </option>
+                <option value="semaine"{% if vue == 'semaine' %} selected{% endif %}>
+                    Par semaine
+                </option>
+            </select>
+        </div>
+        <div>
+            <label for="id_date_reference">Date de référence</label>
+            <input
+                class="form-control"
+                id="id_date_reference"
+                type="date"
+                name="date_reference"
+                value="{{ date_reference }}"
+            >
+        </div>
+        <div>
+            <label for="id_type_messe">Type de messe</label>
+            <select class="form-select" id="id_type_messe" name="type_messe">
+                <option value="">Tous les types</option>
+                {% for valeur, libelle in types_messe %}
+                    <option value="{{ valeur }}"{% if type_messe == valeur %} selected{% endif %}>
+                        {{ libelle }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">
+            <i class="bi bi-funnel me-1" aria-hidden="true"></i>
+            Filtrer
+        </button>
+    </form>
+
+    <nav class="app-mass-calendar__navigator" aria-label="Changer la période du calendrier" data-calendar-navigation>
+        <button class="btn btn-outline-primary" type="button" data-calendar-shift="-1"><i class="bi bi-chevron-left" aria-hidden="true"></i><span>Période précédente</span></button>
+        <div><button class="btn btn-light border" type="button" data-calendar-today><i class="bi bi-calendar-check" aria-hidden="true"></i> Aujourd’hui</button></div>
+        <button class="btn btn-outline-primary" type="button" data-calendar-shift="1"><span>Période suivante</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        <p><strong>{{ titre_periode }}</strong>Utilisez les commandes pour parcourir le calendrier.</p>
+    </nav>
+
+    <div class="app-mass-calendar__legend">
+        <span>
+            <i class="bi bi-book-half" aria-hidden="true"></i>
+            Les références affichées proviennent du calendrier liturgique importé.
+        </span>
+        <span>
+            <i class="bi bi-cursor-fill" aria-hidden="true"></i>
+            Cliquez sur une messe pour ouvrir tous les détails.
+        </span>
+    </div>
+
+    <section class="app-mass-calendar__panel">
+        <p class="app-mass-calendar__scroll-hint"><i class="bi bi-arrows" aria-hidden="true"></i> Faites glisser horizontalement pour voir toute la semaine.</p>
+        <div class="table-responsive app-mass-calendar__scroll" tabindex="0" role="region" aria-label="Grille du calendrier des messes" data-calendar-scroll data-responsive-mode="scroll">
+            <table class="table mb-0 app-messes-calendar app-mass-calendar__table">
+                <thead>
+                    <tr>
+                        <th>Lundi</th>
+                        <th>Mardi</th>
+                        <th>Mercredi</th>
+                        <th>Jeudi</th>
+                        <th>Vendredi</th>
+                        <th>Samedi</th>
+                        <th>Dimanche</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for semaine in calendrier %}
+                        <tr>
+                            {% for jour in semaine %}
+                                <td class="{% if not jour.est_dans_periode %}app-mass-calendar__outside{% endif %}{% if jour.est_aujourdhui %} app-messes-calendar__today{% endif %}">
+                                    <div class="app-mass-calendar__day">
+                                        <strong>{{ jour.date|date:"d" }}</strong>
+                                        <span>{{ jour.date|date:"D" }}</span>
+                                    </div>
+
+                                    <div class="app-mass-calendar__events">
+                                        {% if jour.celebration %}
+                                            <article class="app-mass-calendar__liturgy app-mass-calendar__event--{{ jour.celebration.couleur_liturgique|lower }}">
+                                                <header>
+                                                    <span><i class="bi bi-book-half" aria-hidden="true"></i> Liturgie du jour</span>
+                                                    <small>{{ jour.celebration.get_cycle_display }}</small>
+                                                </header>
+                                                <h2>{{ jour.celebration.nom }}</h2>
+                                                <div class="app-mass-calendar__liturgy-references">
+                                                    {% for lecture in jour.celebration.lectures.all %}
+                                                        <span>
+                                                            <small>
+                                                                {{ lecture.get_type_lecture_display }}
+                                                                {% if lecture.variante != "STANDARD" %}· {{ lecture.get_variante_display }}{% endif %}
+                                                            </small>
+                                                            <strong>{{ lecture.reference_biblique }}</strong>
+                                                        </span>
+                                                    {% empty %}
+                                                        <span>Lectures en attente</span>
+                                                    {% endfor %}
+                                                </div>
+                                                {% if jour.celebration.source_url %}
+                                                    <a href="{{ jour.celebration.source_url }}" target="_blank" rel="noopener noreferrer">
+                                                        Consulter sur AELF <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                                    </a>
+                                                {% endif %}
+                                            </article>
+                                        {% endif %}
+                                        {% for messe in jour.messes %}
+                                            <a
+                                                class="app-mass-calendar__event{% if messe.celebration_liturgique %} app-mass-calendar__event--{{ messe.celebration_liturgique.couleur_liturgique|lower }}{% endif %}"
+                                                href="{% url 'detail_messe' messe.id %}"
+                                                aria-label="Ouvrir {{ messe }} du {{ messe.date_messe|date:'d/m/Y' }}"
+                                            >
+                                                <header>
+                                                    <time datetime="{{ messe.date_messe|date:'Y-m-d' }}T{{ messe.heure_debut|time:'H:i' }}">
+                                                        <i class="bi bi-clock" aria-hidden="true"></i>
+                                                        {{ messe.heure_debut|time:"H:i" }}
+                                                    </time>
+                                                    <span>
+                                                        {{ messe.nombre_affectations }}/{{ messe.nombre_lecteurs_requis }}
+                                                        <i class="bi bi-people-fill" aria-hidden="true"></i>
+                                                    </span>
+                                                </header>
+                                                <p>{{ messe.get_type_messe_display }}</p>
+
+                                                {% if messe.celebration_liturgique %}
+                                                    <h2>{{ messe.celebration_liturgique.nom }}</h2>
+                                                    <div class="app-mass-calendar__references">
+                                                        {% for lecture in messe.lectures_resume_calendrier %}
+                                                            <span>
+                                                                <small>{{ lecture.get_type_lecture_display }}</small>
+                                                                {{ lecture.reference_biblique }}
+                                                            </span>
+                                                        {% empty %}
+                                                            <span>Lectures en attente</span>
+                                                        {% endfor %}
+                                                    </div>
+                                                {% else %}
+                                                    <div class="app-mass-calendar__pending">
+                                                        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                                                        Données liturgiques en attente
+                                                    </div>
+                                                {% endif %}
+                                            </a>
+                                        {% empty %}
+                                            {% if not jour.celebration %}
+                                                <span class="app-mass-calendar__no-event">—</span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script>{% endblock %}

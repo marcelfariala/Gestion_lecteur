@@ -1,7 +1,8 @@
-from datetime import date, time
+from datetime import date, time, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from candidats.models import Candidat
 from comptes.models import Role, Utilisateur
@@ -41,7 +42,7 @@ class FeuillePresenceTests(TestCase):
         self.reunion = Reunion.objects.create(
             titre="Réunion générale",
             type_reunion="ORDINAIRE",
-            date_reunion=date(2026, 7, 22),
+            date_reunion=timezone.localdate(),
             heure_debut=time(18, 0),
             heure_fin=time(20, 0),
             lieu="Salle paroissiale",
@@ -62,6 +63,33 @@ class FeuillePresenceTests(TestCase):
         self.assertEqual(Presence.objects.count(), 1)
         self.assertEqual(Presence.objects.get().statut_presence, "EXCUSE")
 
+    def test_programmation_ouvre_la_feuille_de_presence_de_la_reunion(self):
+        self.client.force_login(self.secretaire)
+
+        response = self.client.post(reverse("ajouter_reunion"), {
+            "titre": "Reunion avec feuille",
+            "type_reunion": "ORDINAIRE",
+            "date_reunion": "2026-08-01",
+            "heure_debut": "18:00",
+            "heure_fin": "20:00",
+            "lieu": "Salle paroissiale",
+            "responsable": self.secretaire.pk,
+            "statut": "PREVUE",
+            "ordre_du_jour": "Organisation",
+            "observation": "",
+        })
+        reunion = Reunion.objects.get(titre="Reunion avec feuille")
+
+        self.assertRedirects(
+            response,
+            reverse("saisir_presences_reunion", args=[reunion.pk]),
+        )
+        feuille = self.client.get(
+            reverse("saisir_presences_reunion", args=[reunion.pk]),
+        )
+        self.assertContains(feuille, "Lecteurs attendus")
+        self.assertContains(feuille, str(self.lecteur.candidat))
+
     def test_reunion_terminee_verrouille_la_feuille(self):
         Presence.objects.create(
             reunion=self.reunion,
@@ -77,6 +105,51 @@ class FeuillePresenceTests(TestCase):
 
         self.assertRedirects(response, url)
         self.assertEqual(Presence.objects.get().statut_presence, "PRESENT")
+
+    def test_reunion_passee_est_cloturee_et_sa_feuille_verrouillee(self):
+        reunion_passee = Reunion.objects.create(
+            titre="Reunion passee",
+            type_reunion="ORDINAIRE",
+            date_reunion=timezone.localdate() - timedelta(days=1),
+            heure_debut=time(18, 0),
+            heure_fin=time(20, 0),
+            lieu="Salle paroissiale",
+            ordre_du_jour="Organisation",
+            statut="PREVUE",
+        )
+        self.client.force_login(self.secretaire)
+        url = reverse("saisir_presences_reunion", args=[reunion_passee.pk])
+
+        response = self.client.post(url, {
+            f"statut_{self.lecteur.pk}": "PRESENT",
+        })
+
+        reunion_passee.refresh_from_db()
+        self.assertRedirects(response, url)
+        self.assertEqual(reunion_passee.statut, "TERMINEE")
+        self.assertFalse(Presence.objects.filter(reunion=reunion_passee).exists())
+
+    def test_filtre_statut_n_affiche_que_les_reunions_demandees(self):
+        reunion_terminee = Reunion.objects.create(
+            titre="Reunion terminee",
+            type_reunion="ORDINAIRE",
+            date_reunion=timezone.localdate(),
+            heure_debut=time(18, 0),
+            heure_fin=time(20, 0),
+            lieu="Salle paroissiale",
+            ordre_du_jour="Organisation",
+            statut="TERMINEE",
+        )
+        self.client.force_login(self.secretaire)
+
+        response = self.client.get(reverse("liste_reunions"), {
+            "statut": "TERMINEE",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["reunions"]), [reunion_terminee])
+        self.assertContains(response, "Reunion terminee")
+        self.assertNotContains(response, self.reunion.titre)
 
     def test_formulaire_individuel_refuse_une_reunion_terminee(self):
         self.reunion.statut = "TERMINEE"

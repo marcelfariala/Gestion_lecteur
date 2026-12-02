@@ -1,0 +1,273 @@
+/* Listes, tableaux, formulaires et confirmations des écrans métier. */
+
+.ui-table-cards-wrap {
+    border-radius: .8rem;
+    scrollbar-color: #b9c8da transparent;
+    scrollbar-width: thin;
+}
+
+.ui-table-cards {
+    margin-bottom: 0;
+}
+
+.ui-table-cards thead th {
+    padding: .8rem .9rem;
+    border-bottom: 1px solid #dfe7f0;
+    color: #53657d;
+    background: #f5f8fc;
+    font-size: .69rem;
+    font-weight: 800;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ui-table-cards tbody td {
+    padding: .82rem .9rem;
+    border-color: #e9eef4;
+    color: #334761;
+    font-size: .78rem;
+    vertical-align: middle;
+}
+
+.ui-table-cards tbody tr {
+    transition: background-color var(--ui-motion);
+}
+
+.ui-table-cards tbody tr:hover {
+    background: #f9fbfe;
+}
+
+.ui-table-cards td .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ui-form-enhanced .form-label,
+.ui-form-enhanced label:not(.form-check-label) {
+    margin-bottom: .4rem;
+    color: #354963;
+    font-size: .75rem;
+    font-weight: 750;
+}
+
+.ui-form-enhanced :where(.form-control, .form-select) {
+    min-height: 2.75rem;
+    border-color: #cfdbe8;
+    border-radius: .6rem;
+    color: #263c58;
+    background-color: #fff;
+    box-shadow: none;
+    font-size: .8rem;
+}
+
+.ui-form-enhanced textarea.form-control {
+    min-height: 7rem;
+    line-height: 1.55;
+    resize: vertical;
+}
+
+.ui-form-enhanced :where(.form-control, .form-select):focus {
+    border-color: #6d9fdf;
+    box-shadow: 0 0 0 .2rem rgba(23, 109, 204, .11);
+}
+
+.ui-form-enhanced input[type="file"].form-control {
+    padding: .42rem;
+}
+
+.ui-form-enhanced .form-check-input:checked {
+    border-color: var(--ui-primary);
+    background-color: var(--ui-primary);
+}
+
+.ui-form-enhanced .errorlist {
+    display: grid;
+    gap: .18rem;
+    margin: .32rem 0 0;
+    padding: 0;
+    color: var(--ui-danger);
+    font-size: .69rem;
+    font-weight: 650;
+    list-style: none;
+}
+
+.ui-form-enhanced .errorlist + :where(input, select, textarea),
+.ui-form-enhanced :where(input, select, textarea)[aria-invalid="true"] {
+    border-color: #d96b79;
+}
+
+.ui-form-enhanced .helptext,
+.ui-form-enhanced .form-text {
+    display: block;
+    margin-top: .3rem;
+    color: #75859a;
+    font-size: .68rem;
+    line-height: 1.45;
+}
+
+.ui-form-enhanced :where(.card-footer, .app-candidate-form__actions, .app-discipline__form-actions) {
+    gap: .65rem;
+}
+
+.ui-form-enhanced :where(.card-footer, .app-candidate-form__actions, .app-discipline__form-actions) .btn {
+    display: inline-flex;
+    min-height: 2.65rem;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    border-radius: .58rem;
+    font-size: .76rem;
+    font-weight: 750;
+}
+
+.ui-filter-form :where(.form-control, .form-select) {
+    min-height: 2.55rem;
+    font-size: .76rem;
+}
+
+.ui-filter-form .btn {
+    min-height: 2.55rem;
+    border-radius: .55rem;
+    font-size: .74rem;
+    font-weight: 750;
+}
+
+.ui-confirmation-page {
+    width: min(100%, 44rem);
+    min-height: calc(100vh - 5rem);
+    display: grid;
+    place-items: center;
+}
+
+.ui-confirmation-page > .card,
+.ui-confirmation-page > section.card {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #e1e7ef !important;
+    border-radius: 1.1rem;
+    background: #fff;
+    box-shadow: 0 1rem 2.7rem rgba(26, 55, 91, .1) !important;
+}
+
+.ui-confirmation-page .card-body {
+    padding: clamp(1.35rem, 4vw, 2.2rem);
+}
+
+.ui-confirmation-page h1 {
+    margin-bottom: .75rem;
+    color: #213b5b !important;
+    font-size: clamp(1.25rem, 3vw, 1.55rem);
+    font-weight: 800;
+}
+
+.ui-confirmation-page h1::before {
+    display: grid;
+    width: 3.3rem;
+    height: 3.3rem;
+    margin-bottom: 1rem;
+    place-items: center;
+    border-radius: .9rem;
+    color: var(--ui-danger);
+    background: #ffe9ec;
+    font-family: "bootstrap-icons";
+    font-size: 1.25rem;
+    content: "\f33a";
+}
+
+.ui-confirmation-page p {
+    color: #66768b;
+    font-size: .82rem;
+    line-height: 1.65;
+}
+
+.ui-confirmation-page form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin-top: 1.2rem;
+}
+
+.ui-confirmation-page form .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: .6rem;
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+@media (max-width: 767.98px) {
+    .ui-table-cards-wrap {
+        overflow: visible;
+        border-radius: 0;
+    }
+
+    .ui-table-cards tbody td {
+        min-height: 2.85rem;
+        font-size: .76rem;
+    }
+
+    .ui-table-cards td.ui-table-cards__wide-cell {
+        display: block;
+        min-height: 0;
+        padding: 1.4rem .9rem !important;
+        text-align: center;
+    }
+
+    .ui-table-cards td.ui-table-cards__wide-cell::before {
+        content: none;
+    }
+
+    .ui-table-cards td[data-label="Action"],
+    .ui-table-cards td[data-label="Actions"] {
+        display: flex;
+        align-items: stretch;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .ui-table-cards td[data-label="Action"]::before,
+    .ui-table-cards td[data-label="Actions"]::before {
+        width: 100%;
+        margin-bottom: .25rem;
+    }
+
+    .ui-table-cards td[data-label="Action"] .btn,
+    .ui-table-cards td[data-label="Actions"] .btn {
+        min-height: 2.4rem;
+        flex: 1 1 7rem;
+        margin: 0 !important;
+    }
+
+    .ui-filter-form :where(.form-control, .form-select, .btn) {
+        width: 100%;
+    }
+
+    .ui-confirmation-page {
+        min-height: calc(100svh - 2rem);
+        padding: 1rem !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .ui-form-enhanced :where(.card-footer, .app-candidate-form__actions, .app-discipline__form-actions) {
+        align-items: stretch !important;
+        flex-direction: column-reverse;
+    }
+
+    .ui-form-enhanced :where(.card-footer, .app-candidate-form__actions, .app-discipline__form-actions) .btn {
+        width: 100%;
+    }
+
+    .ui-confirmation-page form {
+        align-items: stretch;
+        flex-direction: column-reverse;
+    }
+
+    .ui-confirmation-page form .btn {
+        width: 100%;
+    }
+}

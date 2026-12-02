@@ -1,53 +1,195 @@
 {% extends 'base.html' %}
 
-{% block title %}Statistiques{% endblock %}
+{% block title %}Statistiques générales{% endblock %}
 
 {% block content %}
 <div class="app-dashboard">
     <div class="app-dashboard__main" style="margin-left: 0;">
         <header class="app-dashboard__topbar">
-            <p class="app-dashboard__page-title"><i class="bi bi-bar-chart-line me-2" aria-hidden="true"></i>Statistiques</p>
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+            <div>
+                <span class="app-analytics__top-label"><i class="bi bi-activity" aria-hidden="true"></i> Analyse institutionnelle</span>
+                <p class="app-dashboard__page-title">Statistiques générales</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary" href="{% url 'rapports' %}"><i class="bi bi-file-earmark-bar-graph me-1" aria-hidden="true"></i> Rapports</a>
+                <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
+            </div>
         </header>
 
         <main class="app-dashboard__content">
-            <section class="app-statistics">
-                <header class="app-formations__heading">
+            <section class="app-analytics">
+                <header class="app-analytics__hero">
                     <div>
-                        <p class="app-statistics__eyebrow"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Pilotage de la commission</p>
-                        <h1>Statistiques générales</h1>
-                        <p class="app-formations__breadcrumb">Vue d’ensemble de l’activité du lectorat.</p>
+                        <p class="app-analytics__eyebrow"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Pilotage de la Commission</p>
+                        <h1>Une lecture claire de l’activité</h1>
+                        <p>Mesurez l’évolution des membres, des formations, de l’assiduité et des opérations financières depuis une vue consolidée.</p>
+                        <span><i class="bi bi-calendar3" aria-hidden="true"></i> Données actualisées le {{ date_analyse|date:"d F Y" }}</span>
+                    </div>
+                    <div class="app-analytics__hero-mark" aria-hidden="true">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        <span>Vue<br>globale</span>
                     </div>
                 </header>
 
-                <section class="row g-3 app-statistics__indicators" aria-label="Indicateurs principaux">
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--blue"><i class="bi bi-people" aria-hidden="true"></i></span><div><strong>{{ total_candidats }}</strong><span>Candidats</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--green"><i class="bi bi-person-badge" aria-hidden="true"></i></span><div><strong>{{ total_lecteurs }}</strong><span>Lecteurs</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--orange"><i class="bi bi-mortarboard" aria-hidden="true"></i></span><div><strong>{{ total_formations }}</strong><span>Formations</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--purple"><i class="bi bi-clipboard-check" aria-hidden="true"></i></span><div><strong>{{ total_evaluations }}</strong><span>Évaluations</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--blue"><i class="bi bi-calendar-event" aria-hidden="true"></i></span><div><strong>{{ total_reunions }}</strong><span>Réunions</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--purple"><i class="bi bi-cross" aria-hidden="true"></i></span><div><strong>{{ total_messes }}</strong><span>Messes</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--green"><i class="bi bi-cash-stack" aria-hidden="true"></i></span><div><strong>{{ total_cotisations }}</strong><span>Cotisations</span></div></article></div>
-                    <div class="col-12 col-sm-6 col-xl-3"><article class="app-statistics__card"><span class="app-statistics__icon app-statistics__icon--orange"><i class="bi bi-wallet2" aria-hidden="true"></i></span><div><strong>{{ montant_cotisations|floatformat:2 }}</strong><span>Montant encaissé</span></div></article></div>
+                <section class="row g-3 mb-3" aria-label="Indicateurs principaux">
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--candidates">
+                            <div><span><i class="bi bi-people-fill" aria-hidden="true"></i></span><small>Effectif</small></div>
+                            <strong>{{ total_candidats }}</strong>
+                            <p>Candidats enregistrés</p>
+                            <span>{{ candidats_en_formation }} actuellement en formation</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--readers">
+                            <div><span><i class="bi bi-person-badge-fill" aria-hidden="true"></i></span><small>Membres</small></div>
+                            <strong>{{ total_lecteurs }}</strong>
+                            <p>Lecteurs au total</p>
+                            <span>{{ lecteurs_actifs }} lecteur{{ lecteurs_actifs|pluralize }} actif{{ lecteurs_actifs|pluralize }}</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--training">
+                            <div><span><i class="bi bi-mortarboard-fill" aria-hidden="true"></i></span><small>Pédagogie</small></div>
+                            <strong>{{ total_formations }}</strong>
+                            <p>Formations organisées</p>
+                            <span>{{ formations_en_cours }} actuellement en cours</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--evaluation">
+                            <div><span><i class="bi bi-clipboard2-check-fill" aria-hidden="true"></i></span><small>Progression</small></div>
+                            <strong>{{ total_evaluations }}</strong>
+                            <p>Évaluations réalisées</p>
+                            <span>Suivi des compétences</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--meeting">
+                            <div><span><i class="bi bi-calendar-event-fill" aria-hidden="true"></i></span><small>Organisation</small></div>
+                            <strong>{{ total_reunions }}</strong>
+                            <p>Réunions enregistrées</p>
+                            <span>{{ reunions_du_mois }} durant le mois</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--mass">
+                            <div><span><i class="bi bi-book-half" aria-hidden="true"></i></span><small>Liturgie</small></div>
+                            <strong>{{ total_messes }}</strong>
+                            <p>Messes programmées</p>
+                            <span>{{ messes_du_mois }} durant le mois</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--payments">
+                            <div><span><i class="bi bi-wallet-fill" aria-hidden="true"></i></span><small>Suivi</small></div>
+                            <strong>{{ total_cotisations }}</strong>
+                            <p>Cotisations enregistrées</p>
+                            <span>{{ cotisations_payees }} entièrement payée{{ cotisations_payees|pluralize }}</span>
+                        </article>
+                    </div>
+                    <div class="col-6 col-lg-4 col-xxl-3">
+                        <article class="app-analytics__metric app-analytics__metric--money">
+                            <div><span><i class="bi bi-cash-stack" aria-hidden="true"></i></span><small>Encaissement</small></div>
+                            <div class="app-analytics__currencies">
+                                {% for devise, montant in montants_cotisations.items %}
+                                    <strong>{{ montant|floatformat:0 }} <small>{{ devise }}</small></strong>
+                                {% endfor %}
+                            </div>
+                            <p>Montants cotisés</p>
+                            <span>Totaux séparés par devise</span>
+                        </article>
+                    </div>
                 </section>
 
-                <section class="row g-3 mt-1" aria-label="Répartitions par statut">
-                    <div class="col-12 col-xl-4">
-                        <article class="app-statistics__panel">
-                            <h2><i class="bi bi-people me-2" aria-hidden="true"></i>Candidats</h2>
-                            {% for libelle, total in candidats_par_statut %}<div class="app-statistics__line"><span>{{ libelle }}</span><strong>{{ total }}</strong></div>{% endfor %}
+                <section class="row g-3 mb-3">
+                    <div class="col-12 col-xl-5">
+                        <article class="app-analytics__panel h-100">
+                            <header class="app-analytics__panel-header">
+                                <div><span><i class="bi bi-speedometer2" aria-hidden="true"></i></span><section><h2>Indicateurs de performance</h2><p>Ratios essentiels pour la prise de décision</p></section></div>
+                            </header>
+                            <div class="app-analytics__performance">
+                                <article>
+                                    <div class="app-analytics__gauge" style="--analytics-value: {% if taux_lecteurs_actifs is not None %}{{ taux_lecteurs_actifs }}{% else %}0{% endif %}%">
+                                        <strong>{% if taux_lecteurs_actifs is not None %}{{ taux_lecteurs_actifs }}<small>%</small>{% else %}—{% endif %}</strong>
+                                    </div>
+                                    <section><strong>Lecteurs actifs</strong><span>{{ lecteurs_actifs }} sur {{ total_lecteurs }}</span></section>
+                                </article>
+                                <article>
+                                    <div class="app-analytics__gauge app-analytics__gauge--attendance" style="--analytics-value: {% if taux_presence is not None %}{{ taux_presence }}{% else %}0{% endif %}%">
+                                        <strong>{% if taux_presence is not None %}{{ taux_presence }}<small>%</small>{% else %}—{% endif %}</strong>
+                                    </div>
+                                    <section><strong>Taux de présence</strong><span>{{ presences_total }} pointage{{ presences_total|pluralize }} ce mois</span></section>
+                                </article>
+                                <article>
+                                    <div class="app-analytics__gauge app-analytics__gauge--payment" style="--analytics-value: {% if taux_cotisations_payees is not None %}{{ taux_cotisations_payees }}{% else %}0{% endif %}%">
+                                        <strong>{% if taux_cotisations_payees is not None %}{{ taux_cotisations_payees }}<small>%</small>{% else %}—{% endif %}</strong>
+                                    </div>
+                                    <section><strong>Cotisations payées</strong><span>{{ cotisations_payees }} sur {{ total_cotisations }}</span></section>
+                                </article>
+                            </div>
                         </article>
                     </div>
-                    <div class="col-12 col-xl-4">
-                        <article class="app-statistics__panel">
-                            <h2><i class="bi bi-person-badge me-2" aria-hidden="true"></i>Lecteurs</h2>
-                            {% for libelle, total in lecteurs_par_statut %}<div class="app-statistics__line"><span>{{ libelle }}</span><strong>{{ total }}</strong></div>{% endfor %}
+
+                    <div class="col-12 col-xl-7">
+                        <article class="app-analytics__panel h-100">
+                            <header class="app-analytics__panel-header">
+                                <div><span><i class="bi bi-pie-chart-fill" aria-hidden="true"></i></span><section><h2>Répartition des effectifs</h2><p>Distribution des candidats et lecteurs par statut</p></section></div>
+                            </header>
+                            <div class="app-analytics__distributions">
+                                <section>
+                                    <h3><i class="bi bi-people" aria-hidden="true"></i> Candidats</h3>
+                                    {% for element in candidats_par_statut %}
+                                        <div class="app-analytics__distribution-line">
+                                            <div><span>{{ element.libelle }}</span><strong>{{ element.total }}</strong></div>
+                                            <div><span style="width: {{ element.pourcentage }}%"></span></div>
+                                            <small>{{ element.pourcentage }}%</small>
+                                        </div>
+                                    {% endfor %}
+                                </section>
+                                <section>
+                                    <h3><i class="bi bi-person-badge" aria-hidden="true"></i> Lecteurs</h3>
+                                    {% for element in lecteurs_par_statut %}
+                                        <div class="app-analytics__distribution-line app-analytics__distribution-line--reader">
+                                            <div><span>{{ element.libelle }}</span><strong>{{ element.total }}</strong></div>
+                                            <div><span style="width: {{ element.pourcentage }}%"></span></div>
+                                            <small>{{ element.pourcentage }}%</small>
+                                        </div>
+                                    {% endfor %}
+                                </section>
+                            </div>
                         </article>
                     </div>
-                    <div class="col-12 col-xl-4">
-                        <article class="app-statistics__panel">
-                            <h2><i class="bi bi-cash-stack me-2" aria-hidden="true"></i>Cotisations</h2>
-                            {% for libelle, total in cotisations_par_statut %}<div class="app-statistics__line"><span>{{ libelle }}</span><strong>{{ total }}</strong></div>{% endfor %}
+                </section>
+
+                <section class="row g-3">
+                    <div class="col-12 col-lg-7">
+                        <article class="app-analytics__panel h-100">
+                            <header class="app-analytics__panel-header">
+                                <div><span><i class="bi bi-cash-coin" aria-hidden="true"></i></span><section><h2>Situation des cotisations</h2><p>Répartition des opérations selon leur état</p></section></div>
+                                <a href="{% url 'statistiques_financieres' %}">Analyse financière <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                            </header>
+                            <div class="app-analytics__payment-statuses">
+                                {% for element in cotisations_par_statut %}
+                                    <article>
+                                        <div><span>{{ element.pourcentage }}%</span><i class="bi {% if forloop.first %}bi-check-circle-fill{% elif forloop.counter == 2 %}bi-hourglass-split{% else %}bi-exclamation-circle-fill{% endif %}" aria-hidden="true"></i></div>
+                                        <strong>{{ element.total }}</strong>
+                                        <p>{{ element.libelle }}</p>
+                                        <div><span style="width: {{ element.pourcentage }}%"></span></div>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-lg-5">
+                        <article class="app-analytics__export">
+                            <span><i class="bi bi-file-earmark-bar-graph-fill" aria-hidden="true"></i></span>
+                            <div>
+                                <small>Documents officiels</small>
+                                <h2>Transformez les données en rapports</h2>
+                                <p>Téléchargez les listes institutionnelles et les synthèses prêtes à être imprimées.</p>
+                                <a href="{% url 'rapports' %}">Ouvrir le centre de rapports <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                            </div>
                         </article>
                     </div>
                 </section>

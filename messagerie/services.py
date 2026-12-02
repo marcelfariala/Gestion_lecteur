@@ -1,6 +1,8 @@
 """Règles d'accès et destinataires de la messagerie interne."""
 
 from comptes.models import Role, Utilisateur
+from comptes.permissions import possede_role_ou_fonction
+from django.db.models import Q
 from lecteurs.models import Lecteur
 
 
@@ -33,8 +35,10 @@ def est_membre_commission(utilisateur):
     return (
         utilisateur.is_active
         and utilisateur.actif
-        and getattr(utilisateur, "role", None) is not None
-        and utilisateur.role.nom_role in ROLES_COMMISSION
+        and any(
+            possede_role_ou_fonction(utilisateur, nom_role)
+            for nom_role in ROLES_COMMISSION
+        )
     )
 
 
@@ -49,7 +53,7 @@ def lecteurs_actifs():
         is_active=True,
         actif=True,
         lecteur__statut="ACTIF",
-    ).select_related("lecteur__candidat", "role").order_by(
+    ).select_related("lecteur__candidat", "role", "fonction").order_by(
         "last_name",
         "post_nom",
         "first_name",
@@ -60,10 +64,13 @@ def lecteurs_actifs():
 def membres_commission():
     """Retourne les comptes administratifs actifs de la Commission."""
     return Utilisateur.objects.filter(
+        Q(role__nom_role__in=ROLES_COMMISSION)
+        | Q(fonction__nom_role__in=ROLES_COMMISSION)
+        | Q(is_staff=True)
+        | Q(is_superuser=True),
         is_active=True,
         actif=True,
-        role__nom_role__in=ROLES_COMMISSION,
-    ).select_related("role").order_by(
+    ).select_related("role", "fonction").distinct().order_by(
         "last_name",
         "post_nom",
         "first_name",

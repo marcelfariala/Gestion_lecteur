@@ -6,22 +6,35 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Gestion des Lecteurs{% endblock %}</title>
+    <link rel="icon" type="image/jpeg" href="{% static 'images/logo-cathedrale.jpeg' %}">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20260807-3">
+    <link rel="stylesheet" href="{% static 'css/ui-foundation.css' %}?v=20260807-1">
+    <link rel="stylesheet" href="{% static 'css/business-ui.css' %}?v=20260807-1">
+    {% block extra_css %}{% endblock %}
 </head>
 
 <body>
 
+<a class="ui-skip-link" href="#contenu-principal">Aller au contenu principal</a>
+<span id="contenu-principal" class="ui-content-anchor" tabindex="-1"></span>
+
 {% if messages %}
-    <div class="container position-fixed top-0 start-50 translate-middle-x pt-3" style="z-index: 1080;">
+    <div class="ui-toast-region" aria-label="Notifications du système" aria-live="polite" aria-atomic="false">
         {% for message in messages %}
-            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            <div class="toast ui-toast ui-toast--{{ message.tags|default:'info' }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}" aria-live="{% if 'error' in message.tags %}assertive{% else %}polite{% endif %}" aria-atomic="true" data-bs-autohide="true" data-bs-delay="6500">
+                <div class="ui-toast__icon" aria-hidden="true">
+                    {% if 'success' in message.tags %}<i class="bi bi-check-lg"></i>
+                    {% elif 'error' in message.tags or 'danger' in message.tags %}<i class="bi bi-exclamation-octagon"></i>
+                    {% elif 'warning' in message.tags %}<i class="bi bi-exclamation-triangle"></i>
+                    {% else %}<i class="bi bi-info-lg"></i>{% endif %}
+                </div>
+                <div class="toast-body"><strong>{% if 'success' in message.tags %}Opération réussie{% elif 'error' in message.tags or 'danger' in message.tags %}Une erreur est survenue{% elif 'warning' in message.tags %}Attention{% else %}Information{% endif %}</strong><span>{{ message }}</span></div>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Fermer la notification"></button>
             </div>
         {% endfor %}
     </div>
@@ -37,8 +50,26 @@
     </a>
 {% endif %}
 
+<div class="modal fade ui-confirm-modal" id="ui-confirm-dialog" tabindex="-1" aria-labelledby="ui-confirm-title" aria-describedby="ui-confirm-message" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="ui-confirm-modal__icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="modal-body">
+                <h2 class="modal-title" id="ui-confirm-title">Confirmer l’action</h2>
+                <p id="ui-confirm-message">Voulez-vous vraiment continuer&nbsp;?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" data-confirm-accept>Confirmer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/dashboard-navigation.js' %}" defer></script>
+<script src="{% static 'js/dashboard-navigation.js' %}?v=20261002-1" defer></script>
+<script src="{% static 'js/ui-components.js' %}?v=20261002-1" defer></script>
+{% block extra_js %}{% endblock %}
 
 </body>
 

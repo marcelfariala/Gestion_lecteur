@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titre_page }}{% endblock %}
+
+{% block content %}
+<main class="app-discipline">
+    <header class="app-discipline__hero app-discipline__hero--compact">
+        <div><span class="app-discipline__eyebrow"><i class="bi bi-journal-plus"></i> Règlement intérieur</span><h1>{{ titre_page }}</h1><p>Rédigez le règlement en ligne, joignez un PDF, ou utilisez les deux formats.</p></div>
+        <a class="btn btn-light" href="{% url 'liste_reglements' %}"><i class="bi bi-arrow-left"></i> Retour</a>
+    </header>
+    {% include 'discipline/_navigation.html' %}
+
+    <form class="app-discipline__form" method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+        <section class="app-discipline__form-card">
+            <header><span><i class="bi bi-info-circle"></i></span><div><h2>Identification du document</h2><p>Le titre et la version permettent de retrouver chaque publication.</p></div></header>
+            <div class="row g-3">
+                <div class="col-12 col-md-9"><label class="form-label" for="{{ form.titre.id_for_label }}">{{ form.titre.label }}</label>{{ form.titre }}{{ form.titre.errors }}</div>
+                <div class="col-12 col-md-3"><label class="form-label" for="{{ form.version.id_for_label }}">{{ form.version.label }}</label>{{ form.version }}{{ form.version.errors }}</div>
+            </div>
+        </section>
+        <section class="app-discipline__form-card">
+            <header><span><i class="bi bi-list-ol"></i></span><div><h2>Articles et dispositions</h2><p>Présentez les obligations et comportements attendus avec des formulations claires.</p></div></header>
+            <label class="form-label" for="{{ form.contenu.id_for_label }}">{{ form.contenu.label }}</label>{{ form.contenu }}{{ form.contenu.errors }}
+        </section>
+        <section class="app-discipline__form-card">
+            <header><span><i class="bi bi-file-earmark-pdf"></i></span><div><h2>Document officiel</h2><p>Seuls les fichiers PDF sont acceptés. Ce document est facultatif si le texte est saisi ci-dessus.</p></div></header>
+            <label class="form-label" for="{{ form.fichier.id_for_label }}">{{ form.fichier.label }}</label>{{ form.fichier }}{{ form.fichier.errors }}
+        </section>
+        <footer class="app-discipline__form-actions">
+            <a class="btn btn-light" href="{% url 'liste_reglements' %}">Annuler</a>
+            <button class="btn btn-outline-primary" type="submit" name="action" value="brouillon"><i class="bi bi-save"></i> Enregistrer le brouillon</button>
+            <button class="btn btn-primary" type="submit" name="action" value="publier"><i class="bi bi-broadcast"></i> Publier maintenant</button>
+        </footer>
+    </form>
+</main>
+{% endblock %}

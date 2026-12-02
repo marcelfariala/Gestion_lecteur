@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Historique des versements{% endblock %}
+
+{% block content %}
+<main class="container py-4 py-lg-5" style="max-width: 1060px;">
+    <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <p class="text-success fw-bold mb-1"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Historique des versements</p>
+            <h1 class="h3 mb-1">{{ cotisation.lecteur.candidat }}</h1>
+            <p class="text-muted mb-0">{{ cotisation.periode }} · {{ cotisation.libelle_type_cotisation }} · {{ cotisation.devise }}</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{% url 'liste_cotisations' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Retour à la liste</a>
+    </header>
+    <section class="row g-3 mb-4" aria-label="Synthèse de la cotisation">
+        <div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Montant prévu</small><strong class="d-block fs-5">{{ cotisation.montant_prevu|floatformat:2 }} {{ cotisation.devise }}</strong></div></div></div>
+        <div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Montant total payé</small><strong class="d-block fs-5 text-success">{{ cotisation.montant_total_verse|floatformat:2 }} {{ cotisation.devise }}</strong></div></div></div>
+        <div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body"><small class="text-muted">Reste à payer</small><strong class="d-block fs-5">{{ cotisation.reste_a_payer|floatformat:2 }} {{ cotisation.devise }}</strong></div></div></div>
+    </section>
+    <section class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead><tr><th>Versement</th><th>Date</th><th>Mode</th><th>Montant</th><th>Total payé</th><th>Reste</th><th>Reçu</th></tr></thead>
+                    <tbody>
+                        {% for versement in versements %}
+                            <tr>
+                                <td>{% if versement.pk == cotisation.pk %}Paiement initial{% else %}Versement complémentaire{% endif %}</td>
+                                <td>{{ versement.date_paiement|date:"d/m/Y" }}</td>
+                                <td>{{ versement.get_mode_paiement_display }}</td>
+                                <td class="fw-bold">{{ versement.montant|floatformat:2 }} {{ versement.devise }}</td>
+                                <td>{{ versement.total_cumule|floatformat:2 }} {{ versement.devise }}</td>
+                                <td>{{ versement.reste_apres_versement|floatformat:2 }} {{ versement.devise }}</td>
+                                <td><a class="btn btn-sm btn-outline-primary" href="{% url 'telecharger_recu_cotisation' versement.pk %}"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ versement.recu }}</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}

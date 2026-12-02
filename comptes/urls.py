@@ -52,4 +52,8 @@ urlpatterns = [
     path("statistiques/", views.statistiques, name="statistiques"),
     path("rapports/", views.rapports, name="rapports"),
     path("rapports/candidats.pdf", views.rapport_candidats_pdf, name="rapport_candidats_pdf"),
+    path("rapports/lecteurs.pdf", views.rapport_lecteurs_pdf, name="rapport_lecteurs_pdf"),
+    path("rapports/assiduite.pdf", views.rapport_assiduite_pdf, name="rapport_assiduite_pdf"),
+    path("rapports/etat-groupe.pdf", views.rapport_etat_groupe_pdf, name="rapport_etat_groupe_pdf"),
+    path("rapports/lecteurs-actifs.pdf", views.rapport_lecteurs_actifs_pdf, name="rapport_lecteurs_actifs_pdf"),
 ]

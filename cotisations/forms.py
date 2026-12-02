@@ -11,6 +11,8 @@ class CotisationForm(forms.ModelForm):
         model = Cotisation
         fields = [
             "lecteur",
+            "type_cotisation",
+            "precision_type",
             "mois",
             "annee",
             "devise",
@@ -18,16 +20,18 @@ class CotisationForm(forms.ModelForm):
             "montant",
             "date_paiement",
             "mode_paiement",
-            "recu",
             "observation",
         ]
         labels = {
             "montant_prevu": "Montant prévu",
             "montant": "Montant versé",
-            "recu": "Numéro de reçu",
+            "type_cotisation": "Type de cotisation",
+            "precision_type": "Précision (si autre)",
         }
         widgets = {
             "lecteur": forms.Select(attrs={"class": "form-select"}),
+            "type_cotisation": forms.Select(attrs={"class": "form-select"}),
+            "precision_type": forms.TextInput(attrs={"class": "form-control"}),
             "mois": forms.Select(attrs={"class": "form-select"}),
             "annee": forms.NumberInput(
                 attrs={"class": "form-control", "min": 2000}
@@ -43,7 +47,6 @@ class CotisationForm(forms.ModelForm):
                 attrs={"class": "form-control", "type": "date"}
             ),
             "mode_paiement": forms.Select(attrs={"class": "form-select"}),
-            "recu": forms.TextInput(attrs={"class": "form-control"}),
             "observation": forms.Textarea(
                 attrs={"class": "form-control", "rows": 3}
             ),
@@ -67,6 +70,8 @@ class CotisationForm(forms.ModelForm):
         cleaned_data = super().clean()
         montant_prevu = cleaned_data.get("montant_prevu")
         montant = cleaned_data.get("montant")
+        type_cotisation = cleaned_data.get("type_cotisation")
+        precision_type = cleaned_data.get("precision_type", "").strip()
         if (
             montant_prevu is not None
             and montant is not None
@@ -75,6 +80,11 @@ class CotisationForm(forms.ModelForm):
             self.add_error(
                 "montant",
                 "Le montant versé ne peut pas dépasser le montant prévu.",
+            )
+        if type_cotisation == "AUTRE" and not precision_type:
+            self.add_error(
+                "precision_type",
+                "Précisez le type de cotisation.",
             )
         return cleaned_data
 
@@ -87,6 +97,33 @@ class CotisationForm(forms.ModelForm):
             cotisation.save()
             self.save_m2m()
         return cotisation
+
+
+class SoldeCotisationForm(forms.Form):
+    montant = forms.DecimalField(
+        label="Montant du versement",
+        min_value=0.01,
+        decimal_places=2,
+        max_digits=10,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "min": "0.01", "step": "0.01"},
+        ),
+    )
+    date_paiement = forms.DateField(
+        label="Date du règlement",
+        initial=timezone.localdate,
+        widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+    )
+    mode_paiement = forms.ChoiceField(
+        label="Mode de paiement",
+        choices=Cotisation.MODE_PAIEMENT,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    observation = forms.CharField(
+        label="Observation",
+        required=False,
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+    )
 
 
 class _OperationFinanciereForm(forms.ModelForm):

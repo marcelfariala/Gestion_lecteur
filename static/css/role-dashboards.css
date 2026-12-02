@@ -1,0 +1,415 @@
+/* Harmonisation des tableaux de bord par rôle. */
+
+.app-dashboard {
+    --role-accent: #176dcc;
+    --role-accent-soft: #eaf3ff;
+    --role-deep: #082f66;
+    --role-glow: rgba(23, 109, 204, .12);
+}
+
+.app-dashboard--president {
+    --role-accent: #b88620;
+    --role-accent-soft: #fff4d8;
+    --role-deep: #071f49;
+    --role-glow: rgba(184, 134, 32, .13);
+}
+
+.app-dashboard--treasurer {
+    --role-accent: #21815b;
+    --role-accent-soft: #e8f6ef;
+    --role-deep: #123e35;
+    --role-glow: rgba(33, 129, 91, .12);
+}
+
+.app-dashboard--secretary {
+    --role-accent: #246fc5;
+    --role-accent-soft: #e9f3ff;
+    --role-deep: #123d71;
+    --role-glow: rgba(36, 111, 197, .12);
+}
+
+.app-dashboard--trainer {
+    --role-accent: #7359a6;
+    --role-accent-soft: #f0ebf8;
+    --role-deep: #3d315e;
+    --role-glow: rgba(115, 89, 166, .12);
+}
+
+.app-dashboard--reader {
+    --role-accent: #247c91;
+    --role-accent-soft: #e7f5f7;
+    --role-deep: #17485a;
+    --role-glow: rgba(36, 124, 145, .12);
+}
+
+.app-dashboard--discipline {
+    --role-accent: #a74450;
+    --role-accent-soft: #fbeaec;
+    --role-deep: #5d2832;
+    --role-glow: rgba(167, 68, 80, .12);
+}
+
+.app-dashboard--vice-president {
+    --role-accent: #4d67a6;
+    --role-accent-soft: #ebeff9;
+    --role-deep: #283a6b;
+    --role-glow: rgba(77, 103, 166, .12);
+}
+
+.app-dashboard--administration {
+    --role-accent: #176dcc;
+    --role-accent-soft: #eaf3ff;
+    --role-deep: #082f66;
+}
+
+.app-dashboard__sidebar {
+    background:
+        radial-gradient(circle at 20% 0, rgba(255, 255, 255, .09), transparent 14rem),
+        linear-gradient(180deg, var(--role-deep), #051f45 100%);
+    box-shadow: .55rem 0 1.8rem rgba(5, 31, 69, .08);
+}
+
+.app-dashboard__nav {
+    scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    scrollbar-width: thin;
+}
+
+.app-dashboard__nav-link {
+    min-height: 2.65rem;
+    transition: background-color var(--ui-motion), color var(--ui-motion), transform var(--ui-motion);
+}
+
+.app-dashboard__nav-link:hover {
+    transform: translateX(.14rem);
+}
+
+.app-dashboard__nav-link--active {
+    position: relative;
+    background: color-mix(in srgb, var(--role-accent) 78%, #1675e8) !important;
+    box-shadow: 0 .4rem .9rem rgba(0, 18, 49, .16);
+}
+
+.app-dashboard__nav-link--active::before {
+    position: absolute;
+    top: .55rem;
+    bottom: .55rem;
+    left: -.52rem;
+    width: .2rem;
+    border-radius: 999px;
+    background: #fff;
+    content: "";
+}
+
+.app-dashboard__topbar {
+    position: sticky;
+    z-index: 1020;
+    top: 0;
+    border-bottom-color: #dfe7f1;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 .3rem 1rem rgba(25, 55, 92, .045);
+    backdrop-filter: blur(14px);
+}
+
+.app-dashboard__menu-button,
+.app-dashboard__icon-button {
+    transition: color var(--ui-motion), background-color var(--ui-motion), transform var(--ui-motion);
+}
+
+.app-dashboard__menu-button:hover,
+.app-dashboard__icon-button:hover {
+    color: var(--role-accent);
+    background: var(--role-accent-soft);
+    transform: translateY(-1px);
+}
+
+.app-dashboard__profile {
+    padding: .35rem .5rem .35rem .35rem;
+    border: 1px solid #e4eaf2;
+    border-radius: .8rem;
+    background: #fff;
+}
+
+.app-dashboard__avatar-image {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--role-accent) 35%, #d9e2ee);
+}
+
+.app-dashboard__content {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.app-role-dashboard {
+    position: relative;
+    isolation: isolate;
+}
+
+.app-role-dashboard::before {
+    position: absolute;
+    z-index: -1;
+    top: -7rem;
+    right: -5rem;
+    width: 22rem;
+    height: 22rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--role-glow), transparent 68%);
+    content: "";
+    pointer-events: none;
+}
+
+:where(
+    .app-president__hero,
+    .app-treasurer__hero,
+    .app-secretary__hero,
+    .app-trainer__hero,
+    .app-reader__hero,
+    .app-officer__hero,
+    .app-dashboard__welcome
+) {
+    margin-bottom: 1.15rem;
+}
+
+:where(
+    .app-dashboard__panel,
+    .app-president__panel,
+    .app-treasurer__panel,
+    .app-secretary__panel,
+    .app-trainer__panel,
+    .app-reader__panel,
+    .app-officer__panel
+) {
+    border-color: #dfe7f0;
+    border-radius: 1rem;
+    box-shadow: 0 .55rem 1.45rem rgba(24, 57, 96, .06);
+}
+
+:where(
+    .app-dashboard__stat-card,
+    .app-president__stat,
+    .app-treasurer__stat,
+    .app-secretary__stat,
+    .app-trainer__stat,
+    .app-reader__stat,
+    .app-officer__stat
+) {
+    border-color: #dfe7f0;
+    border-radius: .95rem;
+    box-shadow: 0 .45rem 1.2rem rgba(24, 57, 96, .055);
+    transition: border-color var(--ui-motion), box-shadow var(--ui-motion), transform var(--ui-motion);
+}
+
+:where(
+    .app-dashboard__stat-card,
+    .app-president__stat,
+    .app-treasurer__stat,
+    .app-secretary__stat,
+    .app-trainer__stat,
+    .app-reader__stat,
+    .app-officer__stat
+):hover {
+    border-color: color-mix(in srgb, var(--role-accent) 28%, #dfe7f0);
+    box-shadow: 0 .75rem 1.55rem var(--role-glow);
+    transform: translateY(-2px);
+}
+
+.app-role-dashboard :where(.table-responsive) {
+    border-radius: .75rem;
+    scrollbar-color: color-mix(in srgb, var(--role-accent) 32%, #cbd6e3) transparent;
+    scrollbar-width: thin;
+}
+
+.app-role-dashboard :where(table.table) thead th {
+    border-bottom-width: 1px;
+    color: #53657d;
+    background: #f5f8fc;
+    font-weight: 750;
+    letter-spacing: .02em;
+}
+
+.app-role-dashboard :where(table.table) tbody tr {
+    transition: background-color var(--ui-motion);
+}
+
+.app-role-dashboard :where(table.table) tbody tr:hover {
+    background: color-mix(in srgb, var(--role-accent-soft) 45%, #fff);
+}
+
+.app-dashboard__footer {
+    color: #7e8da0;
+    background: transparent;
+}
+
+.app-dashboard-mobile-nav {
+    display: none;
+}
+
+@media (max-width: 1199.98px) {
+    .app-dashboard__content {
+        padding: 1.35rem 1.25rem 2.25rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .app-dashboard__topbar {
+        min-height: 4.35rem;
+        padding-inline: 1rem;
+    }
+
+    .app-dashboard__content {
+        padding: 1.1rem 1rem 2rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .app-dashboard__main {
+        padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+
+    .app-dashboard__content {
+        padding: .85rem .75rem 1.5rem;
+    }
+
+    .app-dashboard__topbar {
+        min-height: 3.95rem;
+        padding: .55rem .75rem;
+    }
+
+    .app-dashboard__profile {
+        padding: .2rem;
+        border: 0;
+        background: transparent;
+    }
+
+    .app-dashboard__profile > div {
+        display: none;
+    }
+
+    .app-dashboard-mobile-nav {
+        position: fixed;
+        z-index: 1030;
+        right: .55rem;
+        bottom: max(.55rem, env(safe-area-inset-bottom));
+        left: .55rem;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: .15rem;
+        padding: .35rem;
+        border: 1px solid rgba(215, 225, 237, .94);
+        border-radius: 1rem;
+        background: rgba(255, 255, 255, .96);
+        box-shadow: 0 .9rem 2.5rem rgba(4, 28, 63, .2);
+        backdrop-filter: blur(16px);
+    }
+
+    .app-dashboard-mobile-nav a,
+    .app-dashboard-mobile-nav button {
+        position: relative;
+        display: grid;
+        min-width: 0;
+        min-height: 3.35rem;
+        place-items: center;
+        align-content: center;
+        gap: .16rem;
+        padding: .25rem .08rem;
+        border: 0;
+        border-radius: .7rem;
+        color: #718096;
+        background: transparent;
+        font: inherit;
+        text-decoration: none;
+    }
+
+    .app-dashboard-mobile-nav i {
+        font-size: 1.05rem;
+        line-height: 1;
+    }
+
+    .app-dashboard-mobile-nav span {
+        display: block;
+        width: 100%;
+        overflow: hidden;
+        font-size: .58rem;
+        font-weight: 750;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .app-dashboard-mobile-nav .is-active {
+        color: var(--role-accent);
+        background: var(--role-accent-soft);
+    }
+
+    .app-dashboard-mobile-nav .is-active::after {
+        position: absolute;
+        bottom: .12rem;
+        width: 1.15rem;
+        height: .16rem;
+        border-radius: 999px;
+        background: var(--role-accent);
+        content: "";
+    }
+
+    .app-dashboard-mobile-nav b {
+        position: absolute;
+        top: .28rem;
+        left: calc(50% + .25rem);
+        display: grid;
+        min-width: .95rem;
+        height: .95rem;
+        place-items: center;
+        padding: 0 .2rem;
+        border: 2px solid #fff;
+        border-radius: 999px;
+        color: #fff;
+        background: #d83b4c;
+        font-size: .48rem;
+    }
+
+    .app-dashboard__footer {
+        padding-bottom: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    :where(
+        .app-president__hero,
+        .app-treasurer__hero,
+        .app-secretary__hero,
+        .app-trainer__hero,
+        .app-reader__hero,
+        .app-officer__hero
+    ) {
+        border-radius: .9rem;
+    }
+
+    .app-role-dashboard::before {
+        display: none;
+    }
+
+    .app-dashboard__page-title,
+    .app-president-nav__page-heading span {
+        font-size: .72rem;
+    }
+
+    .app-dashboard-mobile-nav {
+        right: .35rem;
+        bottom: max(.35rem, env(safe-area-inset-bottom));
+        left: .35rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-dashboard__nav-link:hover,
+    :where(
+        .app-dashboard__stat-card,
+        .app-president__stat,
+        .app-treasurer__stat,
+        .app-secretary__stat,
+        .app-trainer__stat,
+        .app-reader__stat,
+        .app-officer__stat
+    ):hover {
+        transform: none;
+    }
+}

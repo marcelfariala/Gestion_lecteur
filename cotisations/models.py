@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Cotisation(models.Model):
@@ -38,6 +39,15 @@ class Cotisation(models.Model):
         ('PAYE', 'Payé'),
         ('PARTIEL', 'Partiellement payé'),
         ('IMPAYE', 'Impayé'),
+    ]
+
+    TYPE_COTISATION = [
+        ("CAISSE", "Caisse"),
+        ("MARIAGE", "Mariage"),
+        ("DEUIL", "Deuil"),
+        ("RECOLLECTION", "Récollection"),
+        ("ECHANGE_VOEUX", "Échange de vœux"),
+        ("AUTRE", "Autre"),
     ]
 
     lecteur = models.ForeignKey(
@@ -88,6 +98,29 @@ class Cotisation(models.Model):
         unique=True
     )
 
+    fichier_recu = models.FileField(
+        upload_to="recus_cotisations/",
+        blank=True,
+        editable=False,
+    )
+
+    cotisation_initiale = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="versements_complementaires",
+    )
+
+    type_cotisation = models.CharField(
+        max_length=20,
+        choices=TYPE_COTISATION,
+        default="CAISSE",
+    )
+
+    precision_type = models.CharField(max_length=120, blank=True)
+
     statut = models.CharField(
         max_length=20,
         choices=STATUT,
@@ -109,23 +142,61 @@ class Cotisation(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     @property
+    def montant_total_verse(self):
+        """Total versé pour la cotisation initiale et ses compléments."""
+        if self.cotisation_initiale_id or not self.pk:
+            return self.montant
+        complements = self.versements_complementaires.aggregate(
+            total=models.Sum("montant"),
+        )["total"] or Decimal("0")
+        return self.montant + complements
+
+    @property
+    def libelle_type_cotisation(self):
+        libelle = self.get_type_cotisation_display()
+        if self.type_cotisation == "AUTRE" and self.precision_type:
+            return f"{libelle} — {self.precision_type}"
+        return libelle
+
+    @property
     def reste_a_payer(self):
+        if self.cotisation_initiale_id:
+            return None
         if self.montant_prevu is None:
             return None
-        return max(self.montant_prevu - self.montant, Decimal("0"))
+        return max(self.montant_prevu - self.montant_total_verse, Decimal("0"))
 
     def actualiser_statut(self):
         """Calcule le statut seulement lorsque le montant attendu est connu."""
         if self.montant_prevu is None:
             return
-        if self.montant <= 0:
+        if self.montant_total_verse <= 0:
             self.statut = "IMPAYE"
-        elif self.montant < self.montant_prevu:
+        elif self.montant_total_verse < self.montant_prevu:
             self.statut = "PARTIEL"
         else:
             self.statut = "PAYE"
 
+    def generer_numero_recu(self):
+        """Retourne le prochain numéro séquentiel pour le mois du paiement."""
+        date_reference = self.date_paiement or timezone.localdate()
+        prefixe = f"REC-{date_reference:%Y%m}"
+        numeros = self.__class__.objects.filter(
+            recu__startswith=f"{prefixe}-",
+        ).values_list("recu", flat=True)
+        dernier_numero = max(
+            (
+                int(numero.rsplit("-", 1)[-1])
+                for numero in numeros
+                if numero.rsplit("-", 1)[-1].isdigit()
+            ),
+            default=0,
+        )
+        return f"{prefixe}-{dernier_numero + 1:04d}"
+
     def save(self, *args, **kwargs):
+        if not self.recu:
+            self.recu = self.generer_numero_recu()
         if self.mois and self.annee:
             self.periode = f"{self.get_mois_display()} {self.annee}"
         self.actualiser_statut()

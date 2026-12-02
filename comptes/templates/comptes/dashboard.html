@@ -1,37 +1,63 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Tableau de bord{% endblock %}
+{% block title %}Accueil{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/role-dashboards.css' %}?v=20260807-1">{% endblock %}
 
 {% block content %}
-<div class="app-dashboard" data-dashboard-shell>
-    <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
+<div class="app-dashboard{% if est_president %} app-dashboard--president{% elif est_tresorier %} app-dashboard--treasurer{% elif est_secretaire %} app-dashboard--secretary{% elif est_formateur %} app-dashboard--trainer{% elif est_lecteur %} app-dashboard--reader{% elif est_disciplinaire %} app-dashboard--discipline{% elif est_vice_president %} app-dashboard--vice-president{% else %} app-dashboard--administration{% endif %}" data-dashboard-shell{% if est_president %} data-dashboard-auto-refresh="30000"{% endif %}>
+    <aside id="navigation-principale" class="app-dashboard__sidebar{% if est_president %} app-president-nav__sidebar{% endif %}" aria-label="Navigation principale">
         <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
-            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <span class="app-dashboard__brand-icon"><img class="app-official-logo" src="{% static 'images/logo-cathedrale.jpeg' %}" alt="Logo de la Cathédrale Notre-Dame du Congo"></span>
             <strong>Gestion des Lecteurs</strong>
             <small>Cathédrale Notre-Dame du Congo</small>
         </a>
 
+        {% if est_president %}
+        <div class="app-president-nav__identity">
+            <span>
+                {% if request.user.photo %}
+                    <img src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.get_full_name|default:request.user.username }}">
+                {% else %}
+                    <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+                {% endif %}
+                <i class="bi bi-circle-fill" aria-label="Session active"></i>
+            </span>
+            <div>
+                <small>Session présidentielle</small>
+                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                <em><i class="bi bi-crown-fill" aria-hidden="true"></i> Président</em>
+            </div>
+        </div>
+        {% endif %}
+
         <nav class="app-dashboard__nav" aria-label="Navigation principale">
-            <p class="app-dashboard__section-title">Menu principal</p>
+            <p class="app-dashboard__section-title">{% if est_president %}Vue générale{% else %}Menu principal{% endif %}</p>
             {% if est_president %}
-            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Accueil</a>
+            <p class="app-dashboard__section-title">Communauté</p>
             <a class="app-dashboard__nav-link" href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i> Lecteurs</a>
-            <a class="app-dashboard__nav-link" href="{% url 'liste_candidats' %}"><i class="bi bi-person-plus" aria-hidden="true"></i> Recrutement{% if president.candidatures_en_attente %}<span class="app-dashboard__badge">{{ president.candidatures_en_attente }}</span>{% endif %}</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_candidats' %}"><i class="bi bi-person-lines-fill" aria-hidden="true"></i> Candidats{% if president.candidatures_en_attente %}<span class="app-dashboard__badge">{{ president.candidatures_en_attente }}</span>{% endif %}</a>
+            <p class="app-dashboard__section-title">Organisation</p>
             <a class="app-dashboard__nav-link" href="{% url 'feuilles_presences' %}"><i class="bi bi-check2-square" aria-hidden="true"></i> Présences</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> Réunions de groupe</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i> Messes</a>
+            <p class="app-dashboard__section-title">Suivi et formation</p>
             <a class="app-dashboard__nav-link" href="{% url 'liste_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Caisse</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i> Formations</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_evaluations' %}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Évaluations</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_reglements' %}"><i class="bi bi-journal-text" aria-hidden="true"></i> Règlements</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_sanctions' %}"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> Discipline{% if president.sanctions_en_attente %}<span class="app-dashboard__badge">{{ president.sanctions_en_attente }}</span>{% endif %}</a>
+            <p class="app-dashboard__section-title">Administration</p>
             <a class="app-dashboard__nav-link" href="{% url 'statistiques' %}"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Statistiques</a>
             <a class="app-dashboard__nav-link" href="{% url 'rapports' %}"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i> Rapports</a>
-            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-chat-square-text" aria-hidden="true"></i> Messages{% if notifications_non_lues %}<span class="app-dashboard__badge">{{ notifications_non_lues }}</span>{% endif %}</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-bell" aria-hidden="true"></i> Notifications{% if notifications_non_lues %}<span class="app-dashboard__badge">{{ notifications_non_lues }}</span>{% endif %}</a>
             <a class="app-dashboard__nav-link" href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-people-fill" aria-hidden="true"></i> Utilisateurs</a>
             {% if est_lecteur_lie %}<a class="app-dashboard__nav-link" href="{% url 'espace_lecteur' %}"><i class="bi bi-person-vcard" aria-hidden="true"></i> Mon espace Lecteur</a>{% endif %}
             <a class="app-dashboard__nav-link" href="{% url 'mon_profil' %}"><i class="bi bi-person-gear" aria-hidden="true"></i> Mon profil</a>
             {% elif est_secretaire %}
-            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Accueil</a>
             <p class="app-dashboard__section-title">Lecteurs</p>
             <a class="app-dashboard__nav-link" href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i> Liste des lecteurs</a>
             <a class="app-dashboard__nav-link" href="{% url 'feuilles_presences' %}"><i class="bi bi-check2-square" aria-hidden="true"></i> Présence en réunion</a>
@@ -43,11 +69,11 @@
             <a class="app-dashboard__nav-link" href="{% url 'liste_candidats' %}?statut=ACCEPTEE"><i class="bi bi-mortarboard" aria-hidden="true"></i> Validation formation</a>
             <p class="app-dashboard__section-title">Autres</p>
             <a class="app-dashboard__nav-link" href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> Réunions</a>
-            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-envelope" aria-hidden="true"></i> Messages</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-bell" aria-hidden="true"></i> Notifications</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_documents' %}"><i class="bi bi-folder2-open" aria-hidden="true"></i> Documents</a>
             <a class="app-dashboard__nav-link" href="{% url 'mon_profil' %}"><i class="bi bi-person-circle" aria-hidden="true"></i> Mon profil</a>
             {% elif est_formateur %}
-            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Accueil</a>
             <p class="app-dashboard__section-title">Formation</p>
             <a class="app-dashboard__nav-link" href="{% url 'candidats_en_formation' %}"><i class="bi bi-people" aria-hidden="true"></i> Candidats en formation</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_formations' %}"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> Programmes de formation</a>
@@ -57,27 +83,28 @@
             <a class="app-dashboard__nav-link" href="{% url 'liste_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i> Programme des messes</a>
             <a class="app-dashboard__nav-link" href="{% url 'liste_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Situation en caisse</a>
             <p class="app-dashboard__section-title">Autres</p>
-            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-envelope" aria-hidden="true"></i> Messages{% if notifications_non_lues %}<span class="app-dashboard__badge">{{ notifications_non_lues }}</span>{% endif %}</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-bell" aria-hidden="true"></i> Notifications{% if notifications_non_lues %}<span class="app-dashboard__badge">{{ notifications_non_lues }}</span>{% endif %}</a>
             {% if est_lecteur_lie %}<a class="app-dashboard__nav-link" href="{% url 'espace_lecteur' %}"><i class="bi bi-person-vcard" aria-hidden="true"></i> Mon espace Lecteur</a>{% endif %}
             <a class="app-dashboard__nav-link" href="{% url 'mon_profil' %}"><i class="bi bi-person-circle" aria-hidden="true"></i> Mon profil</a>
             {% elif est_lecteur %}
-            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i> Accueil</a>
             <a class="app-dashboard__nav-link" href="{% url 'mon_profil' %}"><i class="bi bi-person" aria-hidden="true"></i> Mon compte</a>
             <a class="app-dashboard__nav-link" href="{% url 'mes_programmations' %}"><i class="bi bi-calendar-week" aria-hidden="true"></i> Programme des messes</a>
             <a class="app-dashboard__nav-link" href="{% url 'mes_presences' %}"><i class="bi bi-people" aria-hidden="true"></i> Mes présences en réunion</a>
             <a class="app-dashboard__nav-link" href="{% url 'mes_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Mes cotisations</a>
-            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-envelope" aria-hidden="true"></i> Messages</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_reglements' %}"><i class="bi bi-journal-text" aria-hidden="true"></i> Règlements</a>
+            <a class="app-dashboard__nav-link" href="{% url 'liste_notifications' %}"><i class="bi bi-bell" aria-hidden="true"></i> Notifications</a>
             <a class="app-dashboard__nav-link" href="#reunions-a-venir"><i class="bi bi-calendar-event" aria-hidden="true"></i> Réunions à venir</a>
             {% else %}
             <a class="app-dashboard__nav-link app-dashboard__nav-link--active" href="{% url 'dashboard' %}">
-                <i class="bi bi-house-door" aria-hidden="true"></i> Tableau de bord
+                <i class="bi bi-house-door" aria-hidden="true"></i> Accueil
             </a>
             {% if droits.candidats %}<a class="app-dashboard__nav-link" href="{% url 'liste_candidats' %}"><i class="bi bi-people" aria-hidden="true"></i> Candidats</a>{% endif %}
             {% if droits.consultation_lecteurs %}<a class="app-dashboard__nav-link" href="{% url 'liste_lecteurs' %}"><i class="bi bi-person-badge" aria-hidden="true"></i> Lecteurs</a>{% endif %}
             {% if droits.reunions %}<a class="app-dashboard__nav-link" href="{% url 'liste_reunions' %}"><i class="bi bi-calendar-event" aria-hidden="true"></i> Réunions</a>{% endif %}
             <a class="app-dashboard__nav-link" href="{% url 'tableau_bord_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i> Messes</a>
             <div class="app-dashboard__subnav" aria-label="Sous-menu des messes">
-                <a href="{% url 'tableau_bord_messes' %}">Tableau de bord</a>
+                <a href="{% url 'tableau_bord_messes' %}">Accueil</a>
                 <a href="{% url 'calendrier_messes' %}">Calendrier</a>
                 <a href="{% url 'liste_messes' %}">Liste des messes</a>
                 {% if droits.messes %}<a href="{% url 'mes_programmations' %}">Mes programmations</a>{% endif %}
@@ -91,6 +118,8 @@
             {% if droits.consultation_cotisations %}<a class="app-dashboard__nav-link" href="{% url 'liste_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i> Cotisations</a>{% endif %}
             {% if droits.formations %}<a class="app-dashboard__nav-link" href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i> Formations</a>{% endif %}
             {% if droits.evaluations %}<a class="app-dashboard__nav-link" href="{% url 'liste_evaluations' %}"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Évaluations</a>{% endif %}
+            {% if droits.consultation_reglements %}<a class="app-dashboard__nav-link" href="{% url 'liste_reglements' %}"><i class="bi bi-journal-text" aria-hidden="true"></i> Règlements</a>{% endif %}
+            {% if droits.sanctions %}<a class="app-dashboard__nav-link" href="{% url 'liste_sanctions' %}"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> Sanctions</a>{% endif %}
             {% if droits.statistiques %}
                 {% if est_tresorier %}<a class="app-dashboard__nav-link" href="{% url 'statistiques_financieres' %}"><i class="bi bi-bar-chart" aria-hidden="true"></i> Statistiques financières</a>{% else %}<a class="app-dashboard__nav-link" href="{% url 'statistiques' %}"><i class="bi bi-bar-chart" aria-hidden="true"></i> Statistiques</a>{% endif %}
             {% endif %}
@@ -106,6 +135,12 @@
                 <a class="app-dashboard__nav-link" href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-gear" aria-hidden="true"></i> Utilisateurs et rôles</a>
             {% endif %}
             {% endif %}
+            {% if peut_utiliser_messagerie %}
+                <a class="app-dashboard__nav-link" href="{% url 'liste_conversations' %}">
+                    <i class="bi bi-chat-dots" aria-hidden="true"></i> Messagerie
+                    {% if messages_non_lus %}<span class="app-dashboard__badge">{{ messages_non_lus }}</span>{% endif %}
+                </a>
+            {% endif %}
         </nav>
 
         <form class="app-dashboard__logout" method="post" action="{% url 'logout' %}">
@@ -118,20 +153,33 @@
     <button class="app-dashboard__backdrop" type="button" aria-label="Fermer le menu" data-dashboard-menu-close></button>
 
     <div class="app-dashboard__main">
-        <header class="app-dashboard__topbar">
+        <header class="app-dashboard__topbar{% if est_president %} app-president-nav__topbar{% endif %}">
             <div class="d-flex align-items-center gap-3">
                 <button class="app-dashboard__menu-button" type="button" aria-label="Ouvrir le menu" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle>
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
-                <p class="app-dashboard__page-title">Tableau de bord · {{ role_actuel }}</p>
+                {% if est_president %}
+                <div class="app-president-nav__page-heading">
+                    <span><i class="bi bi-grid-1x2-fill" aria-hidden="true"></i> Centre de pilotage</span>
+                    <p class="app-dashboard__page-title">Vue d’ensemble présidentielle</p>
+                </div>
+                {% else %}
+                <p class="app-dashboard__page-title">Accueil · {{ role_actuel }}</p>
+                {% endif %}
             </div>
 
             <div class="d-flex align-items-center gap-2">
+                {% if peut_utiliser_messagerie %}
+                <a class="app-dashboard__icon-button" href="{% url 'liste_conversations' %}" aria-label="Messagerie">
+                    <i class="bi bi-chat-dots" aria-hidden="true"></i>
+                    {% if messages_non_lus %}<span class="app-dashboard__notification-dot">{{ messages_non_lus }}</span>{% endif %}
+                </a>
+                {% endif %}
                 <a class="app-dashboard__icon-button" href="{% url 'liste_notifications' %}" aria-label="Notifications">
                     <i class="bi bi-bell" aria-hidden="true"></i>
                     {% if notifications_non_lues %}<span class="app-dashboard__notification-dot">{{ notifications_non_lues }}</span>{% endif %}
                 </a>
-                <div class="app-dashboard__profile">
+                <div class="app-dashboard__profile{% if est_president %} app-president-nav__profile{% endif %}">
                     {% if request.user.photo %}
                         <img class="app-dashboard__avatar-image" src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.username }}">
                     {% else %}
@@ -139,13 +187,13 @@
                     {% endif %}
                     <div>
                         <span class="app-dashboard__profile-name">{{ request.user.username }}</span>
-                        <span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span>
+                        <span class="app-dashboard__profile-role">{% if est_president %}<i class="bi bi-crown-fill" aria-hidden="true"></i> {% endif %}{% if est_administrateur %}Administration{% else %}{{ request.user.nom_fonction_active|default:"Utilisateur" }}{% endif %}</span>
                     </div>
                 </div>
             </div>
         </header>
 
-        <main class="app-dashboard__content">
+        <main class="app-dashboard__content app-role-dashboard{% if est_president %} app-role-dashboard--president{% elif est_tresorier %} app-role-dashboard--treasurer{% elif est_secretaire %} app-role-dashboard--secretary{% elif est_formateur %} app-role-dashboard--trainer{% elif est_lecteur %} app-role-dashboard--reader{% elif est_disciplinaire %} app-role-dashboard--discipline{% elif est_vice_president %} app-role-dashboard--vice-president{% else %} app-role-dashboard--administration{% endif %}">
             {% if est_president %}
                 {% include 'comptes/partials/tableau_bord_president.html' %}
             {% elif est_tresorier %}
@@ -156,6 +204,8 @@
                 {% include 'comptes/partials/tableau_bord_formateur.html' %}
             {% elif est_lecteur %}
                 {% include 'comptes/partials/tableau_bord_lecteur.html' %}
+            {% elif est_vice_president or est_disciplinaire %}
+                {% include 'comptes/partials/tableau_bord_responsable.html' %}
             {% else %}
             <section class="app-dashboard__welcome">
                 <h1>Bienvenue, <span>{{ request.user.username }}&nbsp;!</span></h1>
@@ -229,6 +279,37 @@
             </section>
             {% endif %}
         </main>
+
+        <nav class="app-dashboard-mobile-nav" aria-label="Navigation mobile rapide">
+            <a class="is-active" href="{% url 'dashboard' %}" aria-current="page"><i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Accueil</span></a>
+            {% if est_president %}
+                <a href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Lecteurs</span></a>
+                <a href="{% url 'liste_candidats' %}"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Candidats</span></a>
+            {% elif est_tresorier %}
+                <a href="{% url 'liste_cotisations' %}"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Caisse</span></a>
+                <a href="{% url 'centre_rapports_financiers' %}"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i><span>Rapports</span></a>
+            {% elif est_secretaire %}
+                <a href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Lecteurs</span></a>
+                <a href="{% url 'liste_messes' %}"><i class="bi bi-calendar-week" aria-hidden="true"></i><span>Messes</span></a>
+            {% elif est_formateur %}
+                <a href="{% url 'candidats_en_formation' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Candidats</span></a>
+                <a href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i><span>Formations</span></a>
+            {% elif est_lecteur %}
+                <a href="{% url 'mes_programmations' %}"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Messes</span></a>
+                <a href="{% url 'mes_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i><span>Cotisations</span></a>
+            {% elif est_disciplinaire %}
+                <a href="{% url 'liste_reglements' %}"><i class="bi bi-journal-text" aria-hidden="true"></i><span>Règlements</span></a>
+                <a href="{% url 'liste_sanctions' %}"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><span>Sanctions</span></a>
+            {% elif est_vice_president %}
+                <a href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Lecteurs</span></a>
+                <a href="{% url 'liste_candidats' %}"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Candidats</span></a>
+            {% else %}
+                {% if peut_gerer_utilisateurs %}<a href="{% url 'gestion_utilisateurs' %}"><i class="bi bi-person-gear" aria-hidden="true"></i><span>Utilisateurs</span></a>{% elif droits.consultation_lecteurs %}<a href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Lecteurs</span></a>{% else %}<a href="{% url 'tableau_bord_messes' %}"><i class="bi bi-calendar-week" aria-hidden="true"></i><span>Messes</span></a>{% endif %}
+                {% if peut_gerer_utilisateurs and droits.consultation_lecteurs %}<a href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Lecteurs</span></a>{% elif droits.messes %}<a href="{% url 'liste_messes' %}"><i class="bi bi-cross" aria-hidden="true"></i><span>Messes</span></a>{% elif droits.consultation_cotisations %}<a href="{% url 'liste_cotisations' %}"><i class="bi bi-cash-stack" aria-hidden="true"></i><span>Caisse</span></a>{% else %}<a href="{% url 'mon_profil' %}"><i class="bi bi-person-circle" aria-hidden="true"></i><span>Profil</span></a>{% endif %}
+            {% endif %}
+            <a href="{% url 'liste_notifications' %}"><i class="bi bi-bell" aria-hidden="true"></i><span>Alertes</span>{% if notifications_non_lues %}<b>{{ notifications_non_lues }}</b>{% endif %}</a>
+            <button type="button" aria-label="Ouvrir le menu complet" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle><i class="bi bi-grid" aria-hidden="true"></i><span>Menu</span></button>
+        </nav>
 
         <footer class="app-dashboard__footer">© 2025 Gestion des Lecteurs – Cathédrale Notre-Dame du Congo. Tous droits réservés.</footer>
     </div>

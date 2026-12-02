@@ -31,6 +31,7 @@ urlpatterns = [
     path('cotisations/', include('cotisations.urls')),
     path('notifications/', include('notifications.urls')),
     path('messagerie/', include('messagerie.urls')),
+    path('discipline/', include('discipline.urls')),
 ]
 
 if settings.DEBUG:

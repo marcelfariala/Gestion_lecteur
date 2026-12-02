@@ -3,20 +3,78 @@
 {% block title %}Programmer les lecteurs{% endblock %}
 
 {% block content %}
-<main class="container py-5" style="max-width: 900px;">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div><h1 class="h3 mb-1">Programmer les lecteurs</h1><p class="text-muted mb-0">{{ messe.get_type_messe_display }} · {{ messe.date_messe|date:"d/m/Y" }} à {{ messe.heure_debut|time:"H:i" }} · {{ messe.nombre_lecteurs_requis }} lecteur{{ messe.nombre_lecteurs_requis|pluralize }} requis.</p></div>
-        <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">Retour</a>
-    </div>
+<main class="container py-5 app-mass-programming">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Programmer les lecteurs</h1>
+            <p class="text-muted mb-0">
+                {{ messe.get_type_messe_display }} ·
+                {{ messe.date_messe|date:"d/m/Y" }} à
+                {{ messe.heure_debut|time:"H:i" }} ·
+                {{ messe.nombre_lecteurs_requis }} lecteur{{ messe.nombre_lecteurs_requis|pluralize }}
+                requis.
+            </p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">
+            Retour
+        </a>
+    </header>
+
+    {% if messe.celebration_liturgique %}
+        <section class="app-mass-programming__liturgy">
+            <span aria-hidden="true"><i class="bi bi-book"></i></span>
+            <div>
+                <small>Liturgie associée automatiquement</small>
+                <strong>{{ messe.celebration_liturgique.nom }}</strong>
+                <p>
+                    {% for lecture in messe.lectures_liturgiques %}
+                        <span>
+                            {{ lecture.get_type_lecture_display }}
+                            {% if lecture.variante != "STANDARD" %}
+                                ({{ lecture.get_variante_display }})
+                            {% endif %}
+                            : {{ lecture.reference_biblique }}
+                            {% if lecture.titre %}— {{ lecture.titre }}{% endif %}
+                        </span>
+                    {% empty %}
+                        Lectures en attente d’importation.
+                    {% endfor %}
+                </p>
+            </div>
+        </section>
+    {% endif %}
+
     <form method="post" class="card shadow-sm" novalidate>
         <div class="card-body p-4">
-            {% csrf_token %}{{ form.non_field_errors }}
-            <div class="alert alert-info">Seuls les lecteurs actifs sont proposés. Une même personne ne peut occuper qu’un seul poste dans cette messe.</div>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="alert alert-info">
+                Seuls les lecteurs actifs sont proposés. Une même personne ne
+                peut occuper qu’un seul poste. Le niveau de chaque lecteur est
+                affiché pour vous aider à choisir une forme longue ou brève.
+            </div>
             <div class="row g-3">
-                {% for field in form %}<div class="col-md-6">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+                {% for field in form %}
+                    <div class="col-md-6 app-mass-programming__field">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small>{{ field.help_text }}</small>
+                        {% endif %}
+                        {{ field.errors }}
+                    </div>
+                {% endfor %}
             </div>
         </div>
-        <div class="card-footer bg-white d-flex justify-content-end gap-2"><a class="btn btn-outline-secondary" href="{% url 'liste_messes' %}">Annuler</a><button class="btn btn-primary" type="submit"><i class="bi bi-send me-1" aria-hidden="true"></i> Programmer et notifier</button></div>
+        <div class="card-footer bg-white d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'liste_messes' %}">
+                Annuler
+            </a>
+            <button class="btn btn-primary" type="submit">
+                <i class="bi bi-send me-1" aria-hidden="true"></i>
+                Programmer et notifier
+            </button>
+        </div>
     </form>
 </main>
 {% endblock %}

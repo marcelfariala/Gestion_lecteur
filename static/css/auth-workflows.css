@@ -1,0 +1,298 @@
+/* Finitions des écrans publics de connexion et d'inscription. */
+
+.auth-portal__content,
+.reader-registration__form-area {
+    scrollbar-color: rgba(82, 111, 151, .35) transparent;
+}
+
+.auth-portal__content::-webkit-scrollbar,
+.reader-registration__form-area::-webkit-scrollbar {
+    width: .45rem;
+}
+
+.auth-portal__content::-webkit-scrollbar-thumb,
+.reader-registration__form-area::-webkit-scrollbar-thumb {
+    border-radius: 1rem;
+    background: rgba(82, 111, 151, .3);
+}
+
+.auth-portal__input .form-control:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #fff inset;
+    -webkit-text-fill-color: #172b4d;
+}
+
+.auth-portal__submit:focus-visible,
+.auth-portal__path:focus-visible {
+    outline-color: #fff !important;
+    box-shadow: 0 0 0 .2rem #fff, 0 0 0 .4rem rgba(7, 94, 233, .7);
+}
+
+.reader-registration__progress button.reader-registration__progress-item {
+    min-height: 2.15rem;
+    padding: .25rem .35rem;
+    border: 0;
+    border-radius: .5rem;
+    color: #7a8799;
+    background: transparent;
+    font: inherit;
+    cursor: default;
+    transition: color var(--ui-motion), background-color var(--ui-motion);
+}
+
+.reader-registration__progress button.reader-registration__progress-item > span {
+    display: grid;
+    width: 1.4rem;
+    height: 1.4rem;
+    place-items: center;
+    border: 1px solid #cbd7e7;
+    border-radius: 50%;
+    color: #66758a;
+    background: #fff;
+    font-size: .64rem;
+    font-weight: 800;
+}
+
+.registration-wizard--ready + * {
+    min-width: 0;
+}
+
+.registration-wizard--ready [data-wizard-panel][hidden] {
+    display: none !important;
+}
+
+.registration-wizard--ready [data-wizard-panel]:not([hidden]) {
+    animation: registration-panel-enter .22s ease both;
+}
+
+.registration-wizard--ready ~ * {
+    min-width: 0;
+}
+
+.reader-registration__progress-item--active,
+.reader-registration__progress button.reader-registration__progress-item[aria-current="step"] {
+    color: var(--ui-primary) !important;
+    background: #edf4ff !important;
+}
+
+.reader-registration__progress button.reader-registration__progress-item[aria-current="step"] > span {
+    border-color: var(--ui-primary);
+    color: #fff;
+    background: var(--ui-primary);
+    box-shadow: 0 0 0 .18rem rgba(7, 94, 233, .1);
+}
+
+.reader-registration__progress button.reader-registration__progress-item--complete {
+    color: var(--ui-success);
+    cursor: pointer;
+}
+
+.reader-registration__progress button.reader-registration__progress-item--complete > span {
+    border-color: #94d2b1;
+    color: var(--ui-success);
+    background: #e9f7ef;
+}
+
+.reader-registration__progress button.reader-registration__progress-item:disabled {
+    opacity: .72;
+}
+
+.candidate-registration .reader-registration__progress button.reader-registration__progress-item[aria-current="step"] {
+    color: #087f89 !important;
+    background: #eaf8f9 !important;
+}
+
+.candidate-registration .reader-registration__progress button.reader-registration__progress-item[aria-current="step"] > span {
+    border-color: #087f89;
+    background: #087f89;
+    box-shadow: 0 0 0 .18rem rgba(8, 127, 137, .1);
+}
+
+.registration-wizard__panel {
+    min-width: 0;
+}
+
+.registration-wizard__panel > .reader-registration__section:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.registration-wizard__panel .reader-registration__section--access {
+    margin-top: 0;
+}
+
+.registration-wizard__actions {
+    display: none;
+}
+
+.registration-wizard--ready .registration-wizard__actions {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, auto) minmax(8rem, 1fr) minmax(8.5rem, auto);
+    gap: .8rem;
+    align-items: center;
+    margin-top: 1.35rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid #e4eaf2;
+}
+
+.registration-wizard__actions .btn {
+    display: inline-flex;
+    min-height: 2.85rem;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    border-radius: .6rem;
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+.registration-wizard__actions p {
+    display: grid;
+    gap: .08rem;
+    margin: 0;
+    color: var(--ui-muted);
+    text-align: center;
+}
+
+.registration-wizard__actions p strong {
+    color: var(--ui-text);
+    font-size: .72rem;
+}
+
+.registration-wizard__actions p small {
+    font-size: .66rem;
+}
+
+.registration-wizard__actions [hidden] {
+    display: block !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.reader-registration form > .errorlist {
+    margin: 0 0 1rem;
+    padding: .8rem 1rem;
+    border: 1px solid #f1b8c0;
+    border-radius: .7rem;
+    color: var(--ui-danger);
+    background: #fff3f5;
+    font-size: .76rem;
+    list-style: none;
+}
+
+.reader-registration__section:has(.errorlist) {
+    border-radius: .8rem;
+    background: linear-gradient(100deg, rgba(255, 243, 245, .72), transparent 70%);
+}
+
+@keyframes registration-panel-enter {
+    from {
+        opacity: 0;
+        transform: translateY(.35rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (min-width: 992px) {
+    .reader-registration__form-area {
+        min-height: 43rem;
+    }
+
+    .registration-wizard--ready [data-wizard-panel] {
+        min-height: 22rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .reader-registration__progress {
+        padding: .55rem;
+    }
+
+    .reader-registration__progress button.reader-registration__progress-item {
+        flex: 1 0 auto;
+        justify-content: center;
+    }
+
+    .registration-wizard--ready .registration-wizard__actions {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .registration-wizard__actions p {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        padding-bottom: .3rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .auth-portal-page,
+    .reader-registration-page {
+        overflow-x: clip;
+    }
+
+    .auth-portal,
+    .auth-portal__aside,
+    .auth-portal__content,
+    .auth-portal__welcome,
+    .reader-registration,
+    .reader-registration__aside,
+    .reader-registration__form-area,
+    .reader-registration__intro,
+    .reader-registration__section {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .auth-portal__welcome h1,
+    .auth-portal__welcome p,
+    .reader-registration__intro h2,
+    .reader-registration__intro p,
+    .reader-registration__steps small,
+    .reader-registration__header p {
+        overflow-wrap: anywhere;
+    }
+
+    .reader-registration__progress {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .2rem;
+        overflow: hidden;
+    }
+
+    .reader-registration__progress button.reader-registration__progress-item {
+        min-width: 0;
+        padding-inline: .2rem;
+        font-size: .66rem;
+        white-space: normal;
+    }
+
+    .reader-registration__progress-line {
+        display: none;
+    }
+
+    .registration-wizard--ready .registration-wizard__actions {
+        position: sticky;
+        z-index: 5;
+        bottom: 0;
+        margin: 1.25rem -.65rem -.65rem;
+        padding: .75rem .65rem;
+        border: 1px solid #dde6f1;
+        border-radius: .85rem;
+        background: rgba(255, 255, 255, .96);
+        box-shadow: 0 -.5rem 1.5rem rgba(19, 50, 89, .08);
+        backdrop-filter: blur(10px);
+    }
+
+    .registration-wizard__actions .btn {
+        min-width: 0;
+        padding-inline: .65rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .registration-wizard--ready [data-wizard-panel]:not([hidden]) {
+        animation: none;
+    }
+}

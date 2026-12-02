@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nouveau message{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <p class="app-dashboard__page-title"><i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Nouveau message</p>
+            <a class="btn btn-outline-primary" href="{% url 'liste_conversations' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Conversations</a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-messaging app-messaging--form">
+                <header class="app-messaging__hero">
+                    <div>
+                        <p class="app-messaging__eyebrow"><i class="bi bi-send" aria-hidden="true"></i> Nouvelle conversation</p>
+                        <h1>Écrire un message</h1>
+                        <p>Choisissez votre destinataire et décrivez clairement votre demande.</p>
+                    </div>
+                </header>
+
+                <section class="app-messaging__recipient-panel" aria-labelledby="destinataires-title" data-live-search data-live-search-items=".app-messaging__recipient-list > button">
+                    <header>
+                        <div>
+                            <p class="app-messaging__eyebrow"><i class="bi bi-people" aria-hidden="true"></i> Annuaire disponible</p>
+                            <h2 id="destinataires-title">Choisissez la personne à contacter</h2>
+                        </div>
+                        <span>{{ destinataires|length }} destinataire{{ destinataires|length|pluralize }}</span>
+                    </header>
+                    {% if destinataires %}
+                    <div class="app-engagement-search">
+                        <div class="app-engagement-search__field"><i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden" for="recherche-destinataire">Rechercher un destinataire</label><input id="recherche-destinataire" type="search" placeholder="Rechercher par nom ou fonction…" autocomplete="off" data-live-search-input><button class="app-engagement-search__clear" type="button" aria-label="Effacer la recherche" data-live-search-clear hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+                        <p class="app-engagement-search__status" aria-live="polite" data-live-search-status></p>
+                    </div>
+                    <div class="app-engagement-search-empty" data-live-search-empty hidden><i class="bi bi-person-x" aria-hidden="true"></i><strong>Aucun destinataire trouvé</strong><p>Vérifiez le nom ou la fonction recherchée.</p></div>
+                    {% endif %}
+                    <div class="app-messaging__recipient-list">
+                        {% for destinataire in destinataires %}
+                            <button type="button" data-message-recipient="{{ destinataire.pk }}" aria-pressed="false">
+                                {% if destinataire.photo %}
+                                    <img src="{{ destinataire.photo.url }}" alt="">
+                                {% else %}
+                                    <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+                                {% endif %}
+                                <span>
+                                    <strong>{% if destinataire.last_name or destinataire.post_nom or destinataire.first_name %}{{ destinataire.last_name }} {{ destinataire.post_nom }} {{ destinataire.first_name }}{% else %}{{ destinataire.username }}{% endif %}</strong>
+                                    <small>{% if destinataire.role %}{{ destinataire.role }}{% else %}Administration{% endif %}</small>
+                                </span>
+                                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            </button>
+                        {% empty %}
+                            <div class="app-messaging__recipient-empty"><i class="bi bi-person-x" aria-hidden="true"></i><p>Aucun destinataire actif n’est disponible pour le moment.</p></div>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <form class="app-messaging__form-card" method="post" novalidate>
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    {% for field in form %}
+                        <div class="app-messaging__field">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <div class="app-messaging__form-actions">
+                        <a class="btn btn-light" href="{% url 'liste_conversations' %}">Annuler</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1" aria-hidden="true"></i> Envoyer</button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script>{% endblock %}

@@ -1,12 +1,20 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from candidats.models import Candidat
+from candidats.identite import normaliser_texte, trouver_dossier_existant
+from candidats.verification_bapteme import (
+    carte_bapteme_deja_utilisee,
+    calculer_empreinte_fichier,
+    numero_bapteme_deja_utilise,
+)
 from lecteurs.models import InscriptionLecteur, Lecteur
 from lecteurs.services import generer_numero_lecteur
 from .models import Role, Utilisateur
+from .services import synchroniser_profil_lecteur
 
 
 class UtilisateurCreationForm(forms.ModelForm):
@@ -22,20 +30,44 @@ class UtilisateurCreationForm(forms.ModelForm):
 
     class Meta:
         model = Utilisateur
-        fields = ("username", "nom_complet", "role", "email", "photo")
+        fields = (
+            "username",
+            "nom_complet",
+            "role",
+            "fonction",
+            "email",
+            "photo",
+        )
         labels = {
             "username": "Nom d'utilisateur",
-            "role": "Rôle",
+            "role": "Rôle principal du compte",
+            "fonction": "Fonction supplémentaire (facultative)",
             "email": "E-mail (facultatif)",
             "photo": "Photo (facultative)",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, acteur=None, **kwargs):
+        self.acteur = acteur
+        self.peut_attribuer_presidence = bool(
+            acteur
+            and acteur.is_authenticated
+            and (acteur.is_staff or acteur.is_superuser)
+        )
         super().__init__(*args, **kwargs)
         self.fields["role"].queryset = Role.objects.filter(
             nom_role__in=Role.Nom.values,
         ).order_by("nom_role")
         self.fields["role"].required = True
+        fonctions = Role.objects.exclude(
+            nom_role=Role.Nom.LECTEUR,
+        ).filter(
+            nom_role__in=Role.Nom.values,
+        ).order_by("nom_role")
+        if not self.peut_attribuer_presidence:
+            fonctions = fonctions.exclude(nom_role=Role.Nom.PRESIDENT)
+        self.fields["fonction"].queryset = fonctions
+        self.fields["fonction"].required = False
+        self.fields["fonction"].empty_label = "Aucune fonction supplémentaire"
 
         for field in self.fields.values():
             field.widget.attrs["class"] = (
@@ -54,12 +86,34 @@ class UtilisateurCreationForm(forms.ModelForm):
 
     def clean_role(self):
         role = self.cleaned_data["role"]
-        if (
-            role.nom_role == Role.Nom.PRESIDENT
-            and Utilisateur.objects.filter(role=role).exists()
-        ):
-            raise forms.ValidationError("Un compte possède déjà le rôle Président.")
+        if role.nom_role == Role.Nom.PRESIDENT:
+            raise forms.ValidationError(
+                "Attribuez Président dans « Fonction supplémentaire » afin "
+                "de préserver le rôle principal du compte."
+            )
         return role
+
+    def clean_fonction(self):
+        fonction = self.cleaned_data.get("fonction")
+        if fonction is None:
+            return fonction
+        if (
+            fonction.nom_role == Role.Nom.PRESIDENT
+            and not self.peut_attribuer_presidence
+        ):
+            raise forms.ValidationError(
+                "Seul l’administrateur technique peut choisir le Président."
+            )
+        if Utilisateur.objects.filter(fonction=fonction).exists():
+            raise forms.ValidationError(
+                f"La fonction {fonction.nom_role} est déjà attribuée à une personne."
+            )
+        if Utilisateur.objects.filter(role=fonction).exists():
+            raise forms.ValidationError(
+                f"Un ancien compte possède encore {fonction.nom_role} comme rôle "
+                "principal. Transférez d’abord cette responsabilité."
+            )
+        return fonction
 
     def save(self, commit=True):
         utilisateur = super().save(commit=False)
@@ -103,31 +157,175 @@ class CompleterUtilisateurForm(forms.ModelForm):
                 "form-select" if isinstance(field.widget, forms.Select) else "form-control"
             )
 
+    def save(self, commit=True):
+        with transaction.atomic():
+            utilisateur = super().save(commit=commit)
+            if commit:
+                synchroniser_profil_lecteur(utilisateur)
+        return utilisateur
+
 
 class ModifierRoleUtilisateurForm(forms.ModelForm):
     class Meta:
         model = Utilisateur
-        fields = ("role",)
-        labels = {"role": "Rôle"}
-        widgets = {"role": forms.Select(attrs={"class": "form-select"})}
+        fields = ("role", "fonction")
+        labels = {
+            "role": "Rôle principal du compte",
+            "fonction": "Fonction supplémentaire",
+        }
+        widgets = {
+            "role": forms.Select(attrs={"class": "form-select"}),
+            "fonction": forms.Select(attrs={"class": "form-select"}),
+        }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, acteur=None, **kwargs):
+        self.acteur = acteur
+        self.peut_transferer_presidence = bool(
+            acteur
+            and acteur.is_authenticated
+            and (acteur.is_staff or acteur.is_superuser)
+        )
+        self.titulaire_precedent = None
         super().__init__(*args, **kwargs)
         self.fields["role"].queryset = Role.objects.filter(
             nom_role__in=Role.Nom.values,
         ).order_by("nom_role")
         self.fields["role"].required = True
+        fonctions = Role.objects.exclude(
+            nom_role=Role.Nom.LECTEUR,
+        ).filter(
+            nom_role__in=Role.Nom.values,
+        ).order_by("nom_role")
+        if not self.peut_transferer_presidence:
+            if (
+                self.instance.pk
+                and self.instance.fonction_id
+                and self.instance.fonction.nom_role == Role.Nom.PRESIDENT
+            ):
+                self.fields["fonction"].disabled = True
+            else:
+                fonctions = fonctions.exclude(nom_role=Role.Nom.PRESIDENT)
+        self.fields["fonction"].queryset = fonctions
+        self.fields["fonction"].required = False
+        self.fields["fonction"].empty_label = "Aucune fonction supplémentaire"
 
     def clean_role(self):
         role = self.cleaned_data["role"]
+        if role.nom_role == Role.Nom.PRESIDENT:
+            raise forms.ValidationError(
+                "Attribuez Président dans « Fonction supplémentaire » afin "
+                "de préserver le rôle principal du compte."
+            )
+        if role.nom_role == Role.Nom.LECTEUR:
+            est_lecteur_admis = Lecteur.objects.filter(
+                utilisateur=self.instance,
+            ).exists()
+            candidature_en_cours = Candidat.objects.filter(
+                utilisateur=self.instance,
+                lecteur__isnull=True,
+            ).exists()
+            inscription_non_validee = InscriptionLecteur.objects.filter(
+                utilisateur=self.instance,
+            ).exclude(
+                statut=InscriptionLecteur.Statut.VALIDEE,
+            ).exists()
+            if (
+                not est_lecteur_admis
+                and (candidature_en_cours or inscription_non_validee)
+            ):
+                raise forms.ValidationError(
+                    "Ce compte appartient à un candidat ou à une inscription "
+                    "non validée. Le rôle Lecteur sera attribué automatiquement "
+                    "après l’admission finale."
+                )
+        return role
+
+    def clean_fonction(self):
+        fonction = self.cleaned_data.get("fonction")
+        if fonction is None:
+            return fonction
         if (
-            role.nom_role == Role.Nom.PRESIDENT
-            and Utilisateur.objects.filter(role=role)
+            fonction.nom_role == Role.Nom.PRESIDENT
+            and not self.peut_transferer_presidence
+        ):
+            raise forms.ValidationError(
+                "Seul l’administrateur technique peut choisir le Président."
+            )
+        if (
+            Utilisateur.objects.filter(fonction=fonction)
             .exclude(pk=self.instance.pk)
             .exists()
         ):
-            raise forms.ValidationError("Un compte possède déjà le rôle Président.")
-        return role
+            if (
+                fonction.nom_role == Role.Nom.PRESIDENT
+                and self.peut_transferer_presidence
+            ):
+                return fonction
+            raise forms.ValidationError(
+                f"La fonction {fonction.nom_role} est déjà attribuée à une personne."
+            )
+        if (
+            Utilisateur.objects.filter(role=fonction)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise forms.ValidationError(
+                f"Un ancien compte possède encore {fonction.nom_role} comme rôle "
+                "principal. Transférez d’abord cette responsabilité."
+            )
+        return fonction
+
+    def clean(self):
+        cleaned_data = super().clean()
+        fonction = cleaned_data.get("fonction")
+        if (
+            fonction is not None
+            and fonction.nom_role == Role.Nom.PRESIDENT
+            and self.peut_transferer_presidence
+            and self.instance.pk
+        ):
+            # Le transfert d'une responsabilité ne modifie jamais l'identité
+            # principale du compte sélectionné.
+            cleaned_data["role"] = Utilisateur.objects.only("role_id").get(
+                pk=self.instance.pk
+            ).role
+        return cleaned_data
+
+    def _transfert_presidence_demande(self):
+        fonction = self.cleaned_data.get("fonction")
+        return bool(
+            self.peut_transferer_presidence
+            and fonction is not None
+            and fonction.nom_role == Role.Nom.PRESIDENT
+        )
+
+    def validate_unique(self):
+        """Autorise le formulaire admin à préparer un transfert atomique."""
+        exclude = self._get_validation_exclusions()
+        if self._transfert_presidence_demande():
+            exclude.add("fonction")
+        try:
+            self.instance.validate_unique(exclude=exclude)
+        except ValidationError as erreur:
+            self._update_errors(erreur)
+
+    def save(self, commit=True):
+        if not commit or not self._transfert_presidence_demande():
+            return super().save(commit=commit)
+
+        fonction = self.cleaned_data["fonction"]
+        with transaction.atomic():
+            titulaires = list(
+                Utilisateur.objects.select_for_update()
+                .filter(fonction=fonction)
+                .exclude(pk=self.instance.pk)
+            )
+            self.titulaire_precedent = titulaires[0] if titulaires else None
+            if titulaires:
+                Utilisateur.objects.filter(
+                    pk__in=[titulaire.pk for titulaire in titulaires]
+                ).update(fonction=None)
+            return super().save(commit=True)
 
 
 class InscriptionLecteurForm(forms.Form):
@@ -148,6 +346,7 @@ class InscriptionLecteurForm(forms.Form):
     )
     profession = forms.CharField(label="Profession", max_length=100, required=False)
     adresse = forms.CharField(label="Adresse", max_length=150, required=False)
+    commune = forms.CharField(label="Commune", max_length=100, required=False)
     telephone = forms.CharField(label="Téléphone", max_length=20, required=False)
     numero_bapteme = forms.CharField(
         label="Numéro de baptême",
@@ -203,14 +402,45 @@ class InscriptionLecteurForm(forms.Form):
         if not all(cleaned_data.get(champ) for champ in champs_requis):
             return cleaned_data
 
-        self.lecteur_existant = Lecteur.objects.select_related("candidat").filter(
-            candidat__nom__iexact=cleaned_data["last_name"].strip(),
-            candidat__post_nom__iexact=cleaned_data["post_nom"].strip(),
-            candidat__prenom__iexact=cleaned_data["first_name"].strip(),
-            candidat__email__iexact=cleaned_data["email"],
-            statut="ACTIF",
-            utilisateur__isnull=True,
-        ).first()
+        dossier_existant = trouver_dossier_existant(
+            nom=cleaned_data["last_name"],
+            post_nom=cleaned_data["post_nom"],
+            prenom=cleaned_data["first_name"],
+            date_naissance=cleaned_data.get("date_naissance"),
+            email=cleaned_data["email"],
+            telephone=cleaned_data.get("telephone", ""),
+        )
+        if dossier_existant is not None:
+            identite_saisie = tuple(normaliser_texte(valeur) for valeur in (
+                cleaned_data["last_name"],
+                cleaned_data["post_nom"],
+                cleaned_data["first_name"],
+            ))
+            identite_dossier = tuple(normaliser_texte(valeur) for valeur in (
+                dossier_existant.nom,
+                dossier_existant.post_nom,
+                dossier_existant.prenom,
+            ))
+            if identite_saisie != identite_dossier:
+                raise forms.ValidationError(
+                    "Cette adresse e-mail appartient déjà à un autre dossier."
+                )
+
+            self.lecteur_existant = Lecteur.objects.filter(
+                candidat=dossier_existant,
+                statut="ACTIF",
+                utilisateur__isnull=True,
+            ).first()
+            if self.lecteur_existant is None:
+                if hasattr(dossier_existant, "lecteur"):
+                    raise forms.ValidationError(
+                        "Cette fiche lecteur possède déjà un compte ou n’est pas "
+                        "active. Contactez le secrétariat."
+                    )
+                raise forms.ValidationError(
+                    "Une candidature existe déjà pour cette personne. Elle doit "
+                    "terminer la formation puis être validée par le Président."
+                )
 
         if self.lecteur_existant is None:
             champs_personnels = (
@@ -219,6 +449,7 @@ class InscriptionLecteurForm(forms.Form):
                 "lieu_naissance",
                 "profession",
                 "adresse",
+                "commune",
                 "telephone",
                 "numero_bapteme",
             )
@@ -229,11 +460,29 @@ class InscriptionLecteurForm(forms.Form):
                         "Cette information est nécessaire pour créer votre fiche lecteur.",
                     )
 
+            numero_bapteme = cleaned_data.get("numero_bapteme")
+            if (
+                numero_bapteme
+                and numero_bapteme_deja_utilise(numero_bapteme)
+            ):
+                self.add_error(
+                    "numero_bapteme",
+                    "Ce numéro de baptême est déjà associé à une autre personne.",
+                )
+
+            carte_bapteme = cleaned_data.get("carte_bapteme")
+            if carte_bapteme:
+                empreinte = calculer_empreinte_fichier(carte_bapteme)
+                if carte_bapteme_deja_utilisee(empreinte):
+                    self.add_error(
+                        "carte_bapteme",
+                        "Cette carte de baptême est déjà utilisée dans un autre dossier.",
+                    )
+
         return cleaned_data
 
     def save(self):
         with transaction.atomic():
-            role_lecteur = Role.objects.get(nom_role=Role.Nom.LECTEUR)
             candidat_existant = (
                 self.lecteur_existant.candidat
                 if self.lecteur_existant is not None
@@ -255,7 +504,6 @@ class InscriptionLecteurForm(forms.Form):
                 adresse=self.cleaned_data.get("adresse", "").strip() or (
                     candidat_existant.adresse if candidat_existant else ""
                 ),
-                role=role_lecteur,
                 is_active=False,
                 actif=False,
             )
@@ -280,6 +528,7 @@ class InscriptionLecteurForm(forms.Form):
                     lieu_naissance=self.cleaned_data["lieu_naissance"].strip(),
                     profession=self.cleaned_data["profession"].strip(),
                     adresse=self.cleaned_data["adresse"].strip(),
+                    commune=self.cleaned_data["commune"].strip(),
                     telephone=self.cleaned_data["telephone"].strip(),
                     numero_bapteme=self.cleaned_data["numero_bapteme"].strip(),
                     carte_bapteme=self.cleaned_data.get("carte_bapteme"),
@@ -363,6 +612,7 @@ class ValiderInscriptionLecteurForm(forms.Form):
                     lieu_naissance=inscription.lieu_naissance,
                     profession=inscription.profession,
                     adresse=inscription.adresse,
+                    commune=inscription.commune,
                     telephone=inscription.telephone,
                     email=utilisateur.email,
                     numero_bapteme=inscription.numero_bapteme,
@@ -387,7 +637,11 @@ class ValiderInscriptionLecteurForm(forms.Form):
 
             utilisateur.is_active = True
             utilisateur.actif = True
-            utilisateur.save(update_fields=["is_active", "actif"])
+            role_lecteur, _ = Role.objects.get_or_create(
+                nom_role=Role.Nom.LECTEUR,
+            )
+            utilisateur.role = role_lecteur
+            utilisateur.save(update_fields=["role", "is_active", "actif"])
             inscription.lecteur = lecteur
             inscription.statut = InscriptionLecteur.Statut.VALIDEE
             inscription.date_traitement = timezone.now()

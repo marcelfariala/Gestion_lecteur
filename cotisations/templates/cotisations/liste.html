@@ -8,7 +8,7 @@
     <div class="app-dashboard__main" style="margin-left: 0;">
         <header class="app-dashboard__topbar">
             <p class="app-dashboard__page-title"><i class="bi bi-wallet2 me-2" aria-hidden="true"></i>Gestion des cotisations</p>
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Accueil</a>
         </header>
 
         <main class="app-dashboard__content">
@@ -42,7 +42,7 @@
                     </div></div>
                     <div class="col-6 col-lg-2"><select class="form-select" name="fonction" aria-label="Filtrer par fonction"><option value="">Fonctions</option>{% for role in fonctions %}<option value="{{ role.nom_role }}"{% if fonction_selectionnee == role.nom_role %} selected{% endif %}>{{ role.nom_role }}</option>{% endfor %}</select></div>
                     <div class="col-6 col-lg-2"><select class="form-select" name="mois" aria-label="Filtrer par mois"><option value="">Tous les mois</option>{% for valeur, libelle in mois %}<option value="{{ valeur }}"{% if mois_selectionne == valeur|stringformat:"s" %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
-                    <div class="col-6 col-lg-2"><input class="form-control" type="number" min="2000" name="annee" value="{{ annee_selectionnee }}" placeholder="Année"></div>
+                    <div class="col-6 col-lg-2"><input class="form-control" type="number" min="2000" name="annee" value="{{ annee_selectionnee }}" placeholder="Année" aria-label="Filtrer par année"></div>
                     <div class="col-6 col-lg-2"><select class="form-select" name="devise" aria-label="Filtrer par devise"><option value="">Toutes devises</option>{% for valeur, libelle in devises %}<option value="{{ valeur }}"{% if devise_selectionnee == valeur %} selected{% endif %}>{{ valeur }}</option>{% endfor %}</select></div>
                     <div class="col-6 col-lg-3"><select class="form-select" name="statut" aria-label="Filtrer par statut">
                         <option value="">Tous les statuts</option>
@@ -56,24 +56,26 @@
                 <section class="app-formations__table-panel app-cotisations__table-panel">
                     <div class="table-responsive">
                         <table class="table app-formations__table app-cotisations__table">
-                            <thead><tr><th>Photo</th><th>Nom</th><th>Fonction</th><th>Mois</th><th>Année</th><th>Montant prévu</th><th>Montant payé</th><th>Reste à payer</th><th>Devise</th><th>Statut</th>{% if droits.cotisations %}<th>Action</th>{% endif %}</tr></thead>
+                            <thead><tr><th>Photo</th><th>Nom</th><th>Fonction</th><th>Type</th><th>Mois</th><th>Année</th><th>Montant prévu</th><th>Montant payé</th><th>Reste à payer</th><th>Devise</th><th>Statut</th><th>Reçu</th>{% if droits.cotisations %}<th>Action</th>{% endif %}</tr></thead>
                             <tbody>
                                 {% for cotisation in cotisations %}
                                     <tr>
                                         <td>{% if cotisation.lecteur.candidat.photo %}<img class="app-photo--table" src="{{ cotisation.lecteur.candidat.photo.url }}" alt="Photo de {{ cotisation.lecteur.candidat }}">{% else %}<img class="app-photo--table" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</td>
-                                        <td><strong>{{ cotisation.lecteur.candidat }}</strong><span class="app-formations__meta">{{ cotisation.lecteur.numero_lecteur }}</span></td>
+                                        <td><a class="text-decoration-none text-reset" href="{% url 'historique_cotisation' cotisation.pk %}" title="Voir l’historique des versements de {{ cotisation.lecteur.candidat }}"><strong>{{ cotisation.lecteur.candidat }}</strong><span class="app-formations__meta">{{ cotisation.lecteur.numero_lecteur }} · Voir l’historique</span></a></td>
                                         <td>{{ cotisation.lecteur.utilisateur.role|default:"Lecteur" }}</td>
+                                        <td>{{ cotisation.libelle_type_cotisation }}</td>
                                         <td>{% if cotisation.mois %}{{ cotisation.get_mois_display }}{% else %}{{ cotisation.periode|default:"—" }}{% endif %}</td>
                                         <td>{{ cotisation.annee|default:"—" }}</td>
                                         <td class="app-cotisations__amount">{% if cotisation.montant_prevu is not None %}{{ cotisation.montant_prevu|floatformat:2 }}{% else %}—{% endif %}</td>
-                                        <td class="app-cotisations__amount app-cotisations__amount--paid">{{ cotisation.montant|floatformat:2 }}</td>
+                                        <td class="app-cotisations__amount app-cotisations__amount--paid">{{ cotisation.montant_total_verse|floatformat:2 }}</td>
                                         <td class="app-cotisations__amount app-cotisations__amount--remaining">{% if cotisation.reste_a_payer is not None %}{{ cotisation.reste_a_payer|floatformat:2 }}{% else %}—{% endif %}</td>
                                         <td>{{ cotisation.devise|default:"—" }}</td>
                                         <td><span class="app-formations__status app-cotisations__statut--{{ cotisation.statut|lower }}">{{ cotisation.get_statut_display }}</span></td>
-                                        {% if droits.cotisations %}<td><a class="btn btn-sm btn-outline-primary" href="{% url 'modifier_cotisation' cotisation.pk %}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Modifier</span></a></td>{% endif %}
+                                        <td><a class="btn btn-sm btn-outline-primary" href="{% url 'telecharger_recu_cotisation' cotisation.pk %}" title="Télécharger le reçu {{ cotisation.recu }}"><i class="bi bi-receipt me-1" aria-hidden="true"></i>{{ cotisation.recu }}</a></td>
+                                        {% if droits.cotisations %}<td class="d-flex gap-1">{% if cotisation.reste_a_payer %}<a class="btn btn-sm btn-success" href="{% url 'solder_cotisation' cotisation.pk %}" title="Ajouter un versement"><i class="bi bi-cash-coin" aria-hidden="true"></i><span class="visually-hidden">Ajouter un versement</span></a>{% endif %}<a class="btn btn-sm btn-outline-primary" href="{% url 'modifier_cotisation' cotisation.pk %}"><i class="bi bi-pencil-square" aria-hidden="true"></i><span class="visually-hidden">Modifier</span></a></td>{% endif %}
                                     </tr>
                                 {% empty %}
-                                    <tr><td colspan="{% if droits.cotisations %}11{% else %}10{% endif %}"><p class="app-dashboard__empty-state">Aucune cotisation ne correspond à votre recherche.</p></td></tr>
+                                    <tr><td colspan="{% if droits.cotisations %}13{% else %}12{% endif %}"><p class="app-dashboard__empty-state">Aucune cotisation ne correspond à votre recherche.</p></td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>

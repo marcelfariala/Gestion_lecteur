@@ -7,7 +7,7 @@
 <div class="app-dashboard" data-dashboard-shell>
     <aside id="navigation-principale" class="app-dashboard__sidebar" aria-label="Navigation principale">
         <a class="app-dashboard__brand" href="{% url 'dashboard' %}">
-            <span class="app-dashboard__brand-icon" aria-hidden="true"><i class="bi bi-book"></i></span>
+            <span class="app-dashboard__brand-icon"><img class="app-official-logo" src="{% static 'images/logo-cathedrale.jpeg' %}" alt="Logo de la Cathédrale Notre-Dame du Congo"></span>
             <strong>Gestion des Lecteurs</strong>
             <small>Cathédrale Notre-Dame du Congo</small>
         </a>
@@ -30,7 +30,7 @@
                     {% else %}
                         <img class="app-dashboard__avatar-image" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
                     {% endif %}
-                    <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.role|default:"Utilisateur" }}</span></div>
+                    <div><span class="app-dashboard__profile-name">{{ request.user.username }}</span><span class="app-dashboard__profile-role">{{ request.user.nom_fonction_active|default:"Utilisateur" }}</span></div>
                 </div>
             </div>
         </header>
@@ -88,7 +88,7 @@
                                             {% if candidat.statut == 'ATTENTE' and droits.traitement_candidatures %}<a class="app-candidates__action" href="{% url 'accepter_candidature' candidat.id %}" aria-label="Accepter la candidature"><i class="bi bi-check-lg" aria-hidden="true"></i></a><a class="app-candidates__action app-candidates__action--delete" href="{% url 'refuser_candidature' candidat.id %}" aria-label="Refuser la candidature"><i class="bi bi-x-lg" aria-hidden="true"></i></a>{% endif %}
                                             {% if candidat.statut == 'ACCEPTEE' and droits.validation_formation %}<a class="app-candidates__action" href="{% url 'valider_pour_formation' candidat.id %}" aria-label="Valider pour la formation"><i class="bi bi-mortarboard" aria-hidden="true"></i></a>{% endif %}
                                             {% if candidat.statut == 'FORMATION' and droits.fin_formation %}<a class="app-candidates__action" href="{% url 'liberer_apres_formation' candidat.id %}" aria-label="Terminer la formation"><i class="bi bi-check2-circle" aria-hidden="true"></i></a>{% endif %}
-                                            {% if candidat.statut == 'ADMIS' and droits.creation_lecteurs %}<a class="app-candidates__action" href="{% url 'transformer_en_lecteur' candidat.id %}" aria-label="Ajouter comme lecteur"><i class="bi bi-person-check" aria-hidden="true"></i></a>{% endif %}
+                                            {% if candidat.statut == 'LIBERE' and droits.creation_lecteurs %}<a class="app-candidates__action" href="{% url 'transformer_en_lecteur' candidat.id %}" aria-label="Valider comme lecteur"><i class="bi bi-person-check" aria-hidden="true"></i></a>{% endif %}
                                             {% if droits.suppression_candidats %}<a class="app-candidates__action app-candidates__action--delete" href="{% url 'supprimer_candidat' candidat.id %}" aria-label="Supprimer le candidat"><i class="bi bi-trash" aria-hidden="true"></i></a>{% endif %}
                                         </div>
                                     </td>

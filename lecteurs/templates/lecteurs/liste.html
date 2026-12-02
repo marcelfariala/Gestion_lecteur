@@ -12,18 +12,18 @@
             <p>Historique, ancienneté, statut et activités de chaque lecteur.</p>
         </div>
         <div class="app-readers__hero-actions">
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Tableau de bord</a>
-            {% if droits.lecteurs %}<a class="btn btn-primary" href="{% url 'ajouter_lecteur' %}"><i class="bi bi-person-plus me-1" aria-hidden="true"></i> Ajouter un lecteur</a>{% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Accueil</a>
+            {% if droits.creation_lecteurs %}<a class="btn btn-primary" href="{% url 'ajouter_lecteur' %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Validation finale d’un lecteur</a>{% endif %}
             {% if droits.creation_lecteurs %}<a class="btn btn-outline-success" href="{% url 'choisir_compte_nouveau_lecteur' %}"><i class="bi bi-person-vcard me-1" aria-hidden="true"></i> Ajouter depuis un compte</a>{% endif %}
         </div>
     </header>
 
     <form class="row g-2 app-readers__filters" method="get">
-        <div class="col-12 col-lg-3"><input class="form-control" name="q" value="{{ recherche }}" placeholder="Rechercher un lecteur..."></div>
-        <div class="col-6 col-lg-2"><select class="form-select" name="sexe"><option value="">Tous les sexes</option>{% for valeur, libelle in sexes %}<option value="{{ valeur }}" {% if valeur == sexe_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
-        <div class="col-6 col-lg-2"><select class="form-select" name="anciennete"><option value="">Toute ancienneté</option>{% for valeur, libelle in tranches_anciennete %}<option value="{{ valeur }}" {% if valeur == anciennete_selectionnee %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
-        <div class="col-6 col-lg-2"><select class="form-select" name="niveau"><option value="">Tous les niveaux</option>{% for valeur, libelle in niveaux %}<option value="{{ valeur }}" {% if valeur == niveau_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
-        <div class="col-6 col-lg-2"><select class="form-select" name="statut"><option value="">Tous les statuts</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if valeur == statut_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-12 col-lg-3"><input class="form-control" name="q" value="{{ recherche }}" placeholder="Rechercher un lecteur..." aria-label="Rechercher un lecteur"></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="sexe" aria-label="Filtrer par sexe"><option value="">Tous les sexes</option>{% for valeur, libelle in sexes %}<option value="{{ valeur }}" {% if valeur == sexe_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="anciennete" aria-label="Filtrer par ancienneté"><option value="">Toute ancienneté</option>{% for valeur, libelle in tranches_anciennete %}<option value="{{ valeur }}" {% if valeur == anciennete_selectionnee %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="niveau" aria-label="Filtrer par niveau"><option value="">Tous les niveaux</option>{% for valeur, libelle in niveaux %}<option value="{{ valeur }}" {% if valeur == niveau_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-lg-2"><select class="form-select" name="statut" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if valeur == statut_selectionne %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
         <div class="col-12 col-lg-1"><button class="btn btn-outline-primary w-100"><i class="bi bi-funnel me-1" aria-hidden="true"></i> Filtrer</button></div>
     </form>
 

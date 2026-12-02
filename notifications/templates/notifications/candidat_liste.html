@@ -3,17 +3,21 @@
 
 {% block title %}Mes notifications{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
+
 {% block content %}
-<main class="container py-4 py-lg-5 app-candidate-message-center" style="max-width: 1040px;">
+<main class="container py-4 py-lg-5 app-candidate-message-center" style="max-width: 1040px;" data-live-search data-live-search-items=".app-candidate-message-center__item">
     <header class="app-candidate-message-center__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <span class="app-candidate-message-center__avatar">{% if candidat.photo %}<img src="{{ candidat.photo.url }}" alt="Photo de {{ candidat }}">{% else %}<img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}</span>
             <div><p class="app-candidate-message-center__eyebrow"><i class="bi bi-bell" aria-hidden="true"></i> Espace candidat</p><h1 class="h3 mb-1">Messages & notifications</h1><p class="mb-0">Informations et retours liés à votre candidature.</p></div>
         </div>
-        <a class="btn btn-outline-primary" href="{% url 'espace_candidat' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+        <a class="btn btn-outline-primary" href="{% url 'espace_candidat' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
     </header>
 
     <section class="app-candidate-message-center__summary"><span><i class="bi bi-inbox" aria-hidden="true"></i></span><div><small>Centre de messages</small><strong>{{ notifications|length }} message{{ notifications|length|pluralize }} dans votre historique</strong></div><p><i class="bi bi-check2-all" aria-hidden="true"></i> Les messages sont marqués comme lus à leur ouverture.</p></section>
+
+    {% if notifications %}<div class="app-engagement-search app-candidate-message-center__search"><div class="app-engagement-search__field"><i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden" for="recherche-message-candidat">Rechercher un message</label><input id="recherche-message-candidat" type="search" placeholder="Rechercher dans vos messages…" autocomplete="off" data-live-search-input><button class="app-engagement-search__clear" type="button" aria-label="Effacer la recherche" data-live-search-clear hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button></div><p class="app-engagement-search__status" aria-live="polite" data-live-search-status></p></div><div class="app-engagement-search-empty" data-live-search-empty hidden><i class="bi bi-envelope-x" aria-hidden="true"></i><strong>Aucun message trouvé</strong><p>Essayez avec un autre mot.</p></div>{% endif %}
 
     <section class="app-candidate-message-center__list" aria-label="Liste des notifications">
         {% for notification in notifications %}
@@ -27,3 +31,5 @@
     </section>
 </main>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script>{% endblock %}

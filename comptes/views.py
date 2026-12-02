@@ -6,22 +6,25 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.cache import never_cache
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
+from django.urls import reverse
 from datetime import timedelta
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from candidats.models import Candidat
 from cotisations.models import Cotisation, Depense, Recette
+from discipline.models import Sanction
 from evaluation.models import Evaluation
 from formations.models import Formation
 from lecteurs.models import InscriptionLecteur, Lecteur
 from messes.models import Affectation, Messe
 from notifications.models import Notification
+from notifications.services import envoyer_admission
 from reunions.models import CompteRendu, Presence, Reunion
 from .models import Role, Utilisateur
 from .forms import (
@@ -31,7 +34,19 @@ from .forms import (
     UtilisateurCreationForm,
     ValiderInscriptionLecteurForm,
 )
-from .permissions import acces_requis, peut_gerer_utilisateurs, possede_acces
+from .permissions import (
+    acces_requis,
+    est_administrateur_technique,
+    est_president_metier,
+    peut_gerer_utilisateurs,
+    possede_acces,
+)
+from .rapports_pdf import (
+    bloc_signatures_institutionnel,
+    entete_rapport_institutionnel,
+    note_lecture_rapport,
+    pied_page_institutionnel,
+)
 
 
 def _total_par_devise(cotisations):
@@ -47,6 +62,19 @@ def _total_par_devise(cotisations):
 def _additionner_totaux(*totaux):
     return {
         devise: sum(total[devise] for total in totaux)
+        for devise, _ in Cotisation.DEVISE
+    }
+
+
+def _solde_caisse_par_devise():
+    """Calcule le solde disponible sans mélanger les devises."""
+    total_recettes = _additionner_totaux(
+        _total_par_devise(Cotisation.objects.all()),
+        _total_par_devise(Recette.objects.all()),
+    )
+    total_depenses = _total_par_devise(Depense.objects.all())
+    return {
+        devise: total_recettes[devise] - total_depenses[devise]
         for devise, _ in Cotisation.DEVISE
     }
 
@@ -114,6 +142,7 @@ def _contexte_espace_lecteur(utilisateur, aujourd_hui):
 def _contexte_tableau_bord_president(aujourd_hui):
     """Construit les indicateurs globaux du Président à partir des données réelles."""
     lecteurs_actifs = Lecteur.objects.filter(statut="ACTIF")
+    solde_caisse = _solde_caisse_par_devise()
     presences_du_jour = Presence.objects.filter(reunion__date_reunion=aujourd_hui)
     presences_presentes = presences_du_jour.filter(statut_presence="PRESENT").count()
     total_presences = presences_du_jour.count()
@@ -208,6 +237,7 @@ def _contexte_tableau_bord_president(aujourd_hui):
             date_reunion__year=aujourd_hui.year,
             date_reunion__month=aujourd_hui.month,
         ).count(),
+        "solde_caisse": solde_caisse,
         "cotisants_a_jour": cotisants_a_jour,
         "lecteurs_actifs": total_lecteurs_actifs,
         "taux_cotisation": round(
@@ -217,6 +247,9 @@ def _contexte_tableau_bord_president(aujourd_hui):
         "candidatures_en_attente": Candidat.objects.filter(
             statut="ATTENTE",
             lecteur__isnull=True,
+        ).count(),
+        "sanctions_en_attente": Sanction.objects.filter(
+            statut=Sanction.Statut.EN_ATTENTE,
         ).count(),
         "derniers_lecteurs": Lecteur.objects.select_related("candidat").order_by(
             "-created_at"
@@ -275,7 +308,7 @@ def _contexte_tableau_bord_formateur(aujourd_hui):
 def login_view(request):
     if request.user.is_authenticated:
         logout(request)
-        return redirect("login")
+        return redirect(f"{reverse('login')}?deconnecte=1")
 
     erreur = None
 
@@ -291,7 +324,10 @@ def login_view(request):
 
         erreur = "Nom d'utilisateur ou mot de passe incorrect."
 
-    return render(request, "comptes/login.html", {"erreur": erreur})
+    return render(request, "comptes/login.html", {
+        "erreur": erreur,
+        "vider_identifiants": request.GET.get("deconnecte") == "1",
+    })
 
 
 @never_cache
@@ -315,7 +351,7 @@ def inscription_lecteur(request):
 def logout_view(request):
     if request.method == "POST":
         logout(request)
-        return redirect("login")
+        return redirect(f"{reverse('login')}?deconnecte=1")
     return redirect("dashboard")
 
 
@@ -477,12 +513,9 @@ def dashboard(request):
             "couleur": "purple",
         })
 
-    role_actuel = request.user.role.nom_role if request.user.role else "Administration"
-    est_president = (
-        role_actuel == Role.Nom.PRESIDENT or request.user.is_superuser
-    )
-    if est_president:
-        role_actuel = Role.Nom.PRESIDENT
+    role_actuel = request.user.nom_fonction_active
+    est_president = est_president_metier(request.user)
+    est_administrateur = est_administrateur_technique(request.user)
     descriptions_roles = {
         Role.Nom.PRESIDENT: "Vue globale de pilotage du lectorat.",
         Role.Nom.VICE_PRESIDENT: "Vue de suivi des activités autorisées.",
@@ -514,7 +547,68 @@ def dashboard(request):
             utilisateur=request.user,
         ).exists(),
         "est_president": est_president,
+        "est_administrateur": est_administrateur,
     }
+
+    if role_actuel in (Role.Nom.VICE_PRESIDENT, Role.Nom.DISCIPLINAIRE):
+        presences_mois = Presence.objects.filter(
+            reunion__date_reunion__year=aujourd_hui.year,
+            reunion__date_reunion__month=aujourd_hui.month,
+        )
+        presences_total = presences_mois.count()
+        presences_presentes = presences_mois.filter(
+            statut_presence="PRESENT",
+        ).count()
+        lecteurs = Lecteur.objects.select_related("candidat")
+        lecteurs_a_suivre = lecteurs.exclude(statut="ACTIF").order_by(
+            "statut",
+            "candidat__nom",
+            "candidat__post_nom",
+        )
+        contexte.update({
+            "est_vice_president": role_actuel == Role.Nom.VICE_PRESIDENT,
+            "est_disciplinaire": role_actuel == Role.Nom.DISCIPLINAIRE,
+            "responsable": {
+                "lecteurs_total": lecteurs.count(),
+                "lecteurs_actifs": lecteurs.filter(statut="ACTIF").count(),
+                "lecteurs_suspendus": lecteurs.filter(statut="SUSPENDU").count(),
+                "lecteurs_retires": lecteurs.filter(statut="RETIRE").count(),
+                "reunions_a_venir": Reunion.objects.filter(
+                    date_reunion__gte=aujourd_hui,
+                    statut="PREVUE",
+                ).count(),
+                "candidatures_en_attente": candidats_en_cours.filter(
+                    statut="ATTENTE",
+                ).count(),
+                "formations_en_cours": Formation.objects.filter(
+                    etat="EN_COURS",
+                ).count(),
+                "presences": {
+                    "present": presences_presentes,
+                    "absent": presences_mois.filter(
+                        statut_presence="ABSENT",
+                    ).count(),
+                    "excuse": presences_mois.filter(
+                        statut_presence="EXCUSE",
+                    ).count(),
+                    "total": presences_total,
+                    "taux": (
+                        round((presences_presentes / presences_total) * 100)
+                        if presences_total else None
+                    ),
+                },
+                "presences_a_suivre": presences_mois.exclude(
+                    statut_presence="PRESENT",
+                ).select_related(
+                    "lecteur__candidat",
+                    "reunion",
+                ).order_by(
+                    "-reunion__date_reunion",
+                    "-reunion__heure_debut",
+                )[:5],
+                "lecteurs_a_suivre": lecteurs_a_suivre[:5],
+            },
+        })
 
     if role_actuel == Role.Nom.TRESORIER:
         cotisations_mois = Cotisation.objects.filter(
@@ -705,29 +799,85 @@ def espace_lecteur(request):
 @login_required
 @acces_requis("statistiques")
 def statistiques(request):
+    aujourd_hui = timezone.localdate()
+    total_candidats = Candidat.objects.count()
+    total_lecteurs = Lecteur.objects.count()
+    total_cotisations = Cotisation.objects.count()
+    lecteurs_actifs = Lecteur.objects.filter(statut="ACTIF").count()
+    cotisations_payees = Cotisation.objects.filter(statut="PAYE").count()
+    presences_mois = Presence.objects.filter(
+        reunion__date_reunion__year=aujourd_hui.year,
+        reunion__date_reunion__month=aujourd_hui.month,
+    )
+    presences_total = presences_mois.count()
+    presences_presentes = presences_mois.filter(
+        statut_presence="PRESENT",
+    ).count()
+
+    def repartition(modele, choix, total):
+        donnees = []
+        for valeur, libelle in choix:
+            nombre = modele.objects.filter(**{"statut": valeur}).count()
+            donnees.append({
+                "libelle": libelle,
+                "total": nombre,
+                "pourcentage": round((nombre / total) * 100) if total else 0,
+            })
+        return donnees
+
     contexte = {
-        "candidats_par_statut": [
-            (libelle, Candidat.objects.filter(statut=valeur).count())
-            for valeur, libelle in Candidat.STATUT
-        ],
-        "lecteurs_par_statut": [
-            (libelle, Lecteur.objects.filter(statut=valeur).count())
-            for valeur, libelle in Lecteur.STATUT
-        ],
-        "cotisations_par_statut": [
-            (libelle, Cotisation.objects.filter(statut=valeur).count())
-            for valeur, libelle in Cotisation.STATUT
-        ],
+        "candidats_par_statut": repartition(
+            Candidat,
+            Candidat.STATUT,
+            total_candidats,
+        ),
+        "lecteurs_par_statut": repartition(
+            Lecteur,
+            Lecteur.STATUT,
+            total_lecteurs,
+        ),
+        "cotisations_par_statut": repartition(
+            Cotisation,
+            Cotisation.STATUT,
+            total_cotisations,
+        ),
         "total_formations": Formation.objects.count(),
+        "formations_en_cours": Formation.objects.filter(etat="EN_COURS").count(),
         "total_evaluations": Evaluation.objects.count(),
         "total_reunions": Reunion.objects.count(),
+        "reunions_du_mois": Reunion.objects.filter(
+            date_reunion__year=aujourd_hui.year,
+            date_reunion__month=aujourd_hui.month,
+        ).count(),
         "total_messes": Messe.objects.count(),
-        "total_candidats": Candidat.objects.count(),
-        "total_lecteurs": Lecteur.objects.count(),
-        "total_cotisations": Cotisation.objects.count(),
-        "montant_cotisations": Cotisation.objects.aggregate(
-            total=Sum("montant")
-        )["total"] or 0,
+        "messes_du_mois": Messe.objects.filter(
+            date_messe__year=aujourd_hui.year,
+            date_messe__month=aujourd_hui.month,
+        ).count(),
+        "total_candidats": total_candidats,
+        "candidats_en_formation": Candidat.objects.filter(
+            statut="FORMATION",
+            lecteur__isnull=True,
+        ).count(),
+        "total_lecteurs": total_lecteurs,
+        "lecteurs_actifs": lecteurs_actifs,
+        "taux_lecteurs_actifs": (
+            round((lecteurs_actifs / total_lecteurs) * 100)
+            if total_lecteurs else None
+        ),
+        "total_cotisations": total_cotisations,
+        "montants_cotisations": _total_par_devise(Cotisation.objects.all()),
+        "cotisations_payees": cotisations_payees,
+        "taux_cotisations_payees": (
+            round((cotisations_payees / total_cotisations) * 100)
+            if total_cotisations else None
+        ),
+        "taux_presence": (
+            round((presences_presentes / presences_total) * 100)
+            if presences_total else None
+        ),
+        "presences_total": presences_total,
+        "date_analyse": aujourd_hui,
     }
     return render(request, "comptes/statistiques.html", contexte)
 
@@ -737,7 +887,10 @@ def statistiques(request):
 def gestion_utilisateurs(request):
     """Affiche les comptes et les rôles prédéfinis."""
     contexte = {
-        "utilisateurs": Utilisateur.objects.select_related("role").order_by(
+        "utilisateurs": Utilisateur.objects.select_related(
+            "role",
+            "fonction",
+        ).order_by(
             "last_name", "first_name", "username"
         ),
         "roles": Role.objects.filter(
@@ -787,6 +940,7 @@ def valider_inscription_lecteur(request, inscription_id):
         except forms.ValidationError as error:
             form.add_error(None, error)
         else:
+            envoyer_admission(lecteur.candidat)
             if inscription.lecteur_id:
                 message = (
                     f"Le compte de {lecteur.candidat} a été validé et activé."
@@ -871,7 +1025,11 @@ def supprimer_inscription_lecteur(request, inscription_id):
 @login_required
 @user_passes_test(peut_gerer_utilisateurs)
 def ajouter_utilisateur(request):
-    form = UtilisateurCreationForm(request.POST or None, request.FILES or None)
+    form = UtilisateurCreationForm(
+        request.POST or None,
+        request.FILES or None,
+        acteur=request.user,
+    )
 
     if request.method == "POST" and form.is_valid():
         utilisateur = form.save()
@@ -910,17 +1068,34 @@ def completer_utilisateur(request, utilisateur_id):
 @user_passes_test(peut_gerer_utilisateurs)
 def modifier_role_utilisateur(request, utilisateur_id):
     utilisateur = get_object_or_404(Utilisateur, pk=utilisateur_id)
-    form = ModifierRoleUtilisateurForm(request.POST or None, instance=utilisateur)
+    form = ModifierRoleUtilisateurForm(
+        request.POST or None,
+        instance=utilisateur,
+        acteur=request.user,
+    )
     retour_lecteurs = request.GET.get("retour") == "lecteurs" or (
         request.POST.get("retour") == "lecteurs"
     )
 
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(
-            request,
-            f"Le rôle de {utilisateur.username} a été mis à jour.",
-        )
+        if form.titulaire_precedent is not None:
+            messages.success(
+                request,
+                (
+                    "La fonction Président a été transférée de "
+                    f"{form.titulaire_precedent.username} à {utilisateur.username}. "
+                    "Leurs rôles principaux et leurs fiches lecteur sont inchangés."
+                ),
+            )
+        else:
+            messages.success(
+                request,
+                (
+                    f"Le rôle principal et la fonction de {utilisateur.username} "
+                    "ont été mis à jour."
+                ),
+            )
         return redirect("liste_lecteurs" if retour_lecteurs else "gestion_utilisateurs")
 
     contexte = {
@@ -934,8 +1109,146 @@ def modifier_role_utilisateur(request, utilisateur_id):
 @login_required
 @acces_requis("rapports")
 def rapports(request):
-    """Présente les rapports PDF réellement disponibles."""
-    return render(request, "comptes/rapports.html")
+    """Présente les rapports institutionnels réellement disponibles."""
+    aujourd_hui = timezone.localdate()
+    return render(request, "comptes/rapports.html", {
+        "total_candidats": Candidat.objects.count(),
+        "total_lecteurs": Lecteur.objects.count(),
+        "total_presences": Presence.objects.count(),
+        "date_generation": aujourd_hui,
+    })
+
+
+def _cellule_pdf(valeur, style):
+    return Paragraph(str(valeur or "—"), style)
+
+
+def _construire_rapport_tableau_pdf(
+    response,
+    request,
+    titre,
+    sous_titre,
+    synthese,
+    note_lecture,
+    entetes,
+    lignes,
+    largeurs,
+):
+    """Construit un rapport institutionnel paginé et homogène."""
+    document = SimpleDocTemplate(
+        response,
+        pagesize=landscape(A4),
+        rightMargin=1.15 * cm,
+        leftMargin=1.15 * cm,
+        topMargin=1.1 * cm,
+        bottomMargin=1.45 * cm,
+        title=titre,
+        author="Service du Lectorat",
+    )
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(
+        name="ReportIntro",
+        parent=styles["Normal"],
+        textColor=colors.HexColor("#5f6e82"),
+        fontSize=8.2,
+        leading=12,
+        spaceAfter=10,
+    ))
+    styles.add(ParagraphStyle(
+        name="ReportCell",
+        parent=styles["Normal"],
+        textColor=colors.HexColor("#34445a"),
+        fontSize=7.2,
+        leading=9,
+    ))
+    styles.add(ParagraphStyle(
+        name="ReportCellStrong",
+        parent=styles["ReportCell"],
+        fontName="Helvetica-Bold",
+        textColor=colors.HexColor("#263b56"),
+    ))
+    styles.add(ParagraphStyle(
+        name="ReportSummary",
+        parent=styles["Normal"],
+        alignment=1,
+        textColor=colors.HexColor("#526278"),
+        fontSize=7.2,
+        leading=10,
+    ))
+
+    elements = entete_rapport_institutionnel(
+        titre,
+        sous_titre,
+        request,
+        document.width,
+    )
+
+    synthese_data = [[
+        Paragraph(
+            f"<b><font size='13' color='#173f69'>{valeur}</font></b><br/>{libelle}",
+            styles["ReportSummary"],
+        )
+        for libelle, valeur in synthese
+    ]]
+    synthese_table = Table(
+        synthese_data,
+        colWidths=[document.width / len(synthese_data[0])] * len(synthese_data[0]),
+    )
+    synthese_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f3f7fb")),
+        ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#d5e0eb")),
+        ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#dce5ee")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    elements.extend([synthese_table, Spacer(1, 0.42 * cm)])
+    elements.extend(note_lecture_rapport(note_lecture, document.width))
+
+    donnees = [[
+        _cellule_pdf(entete, styles["ReportCellStrong"])
+        for entete in entetes
+    ]]
+    donnees.extend([
+        [
+            _cellule_pdf(
+                valeur,
+                styles["ReportCellStrong"] if colonne == 1 else styles["ReportCell"],
+            )
+            for colonne, valeur in enumerate(ligne)
+        ]
+        for ligne in lignes
+    ])
+    if len(donnees) == 1:
+        donnees.append([
+            _cellule_pdf("Aucune donnée enregistrée.", styles["ReportCell"])
+        ] + [""] * (len(entetes) - 1))
+
+    table = Table(donnees, colWidths=largeurs, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#173f69")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("ALIGN", (0, 0), (0, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#d9e2eb")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+            colors.white,
+            colors.HexColor("#f6f9fc"),
+        ]),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    elements.append(table)
+    elements.extend(bloc_signatures_institutionnel(document.width, request))
+
+    document.build(
+        elements,
+        onFirstPage=pied_page_institutionnel,
+        onLaterPages=pied_page_institutionnel,
+    )
+    return response
 
 
 @login_required
@@ -943,46 +1256,360 @@ def rapports(request):
 def rapport_candidats_pdf(request):
     response = HttpResponse(content_type="application/pdf")
     response["Content-Disposition"] = 'attachment; filename="rapport-candidats.pdf"'
-
-    document = SimpleDocTemplate(
-        response,
-        pagesize=landscape(A4),
-        rightMargin=1.2 * cm,
-        leftMargin=1.2 * cm,
-        topMargin=1.2 * cm,
-        bottomMargin=1.2 * cm,
-    )
-    styles = getSampleStyleSheet()
-    elements = [
-        Paragraph("Rapport des candidats", styles["Title"]),
-        Paragraph(
-            f"Généré le {timezone.localdate():%d/%m/%Y}",
-            styles["Normal"],
+    candidats = Candidat.objects.order_by("nom", "post_nom", "prenom")
+    return _construire_rapport_tableau_pdf(
+        response=response,
+        request=request,
+        titre="Rapport général des candidats",
+        sous_titre=(
+            "État consolidé des candidatures et de leur progression dans "
+            "le parcours d’admission."
         ),
-        Spacer(1, 0.5 * cm),
-    ]
-    data = [["Nom complet", "Téléphone", "E-mail", "Statut", "Inscription"]]
-    for candidat in Candidat.objects.order_by("nom", "post_nom", "prenom"):
-        data.append([
-            str(candidat),
-            candidat.telephone,
-            candidat.email or "—",
-            candidat.get_statut_display(),
-            candidat.date_inscription.strftime("%d/%m/%Y"),
-        ])
-    if len(data) == 1:
-        data.append(["Aucun candidat enregistré.", "", "", "", ""])
+        synthese=[
+            ("Total", candidats.count()),
+            ("En attente", candidats.filter(statut="ATTENTE").count()),
+            ("En formation", candidats.filter(statut="FORMATION").count()),
+            ("Libérés à valider", candidats.filter(statut="LIBERE").count()),
+            ("Admis", candidats.filter(statut="ADMIS").count()),
+        ],
+        note_lecture=(
+            "Ce rapport présente la situation de chaque candidature à la date "
+            "de génération. Les statuts indiquent l’étape atteinte dans le "
+            "parcours d’admission et non une évaluation de la personne."
+        ),
+        entetes=[
+            "N°",
+            "Nom complet",
+            "Sexe",
+            "Téléphone",
+            "E-mail",
+            "Statut",
+            "Inscription",
+        ],
+        lignes=[
+            [
+                numero,
+                str(candidat),
+                candidat.get_sexe_display(),
+                candidat.telephone,
+                candidat.email or "—",
+                candidat.get_statut_display(),
+                candidat.date_inscription.strftime("%d/%m/%Y"),
+            ]
+            for numero, candidat in enumerate(candidats, start=1)
+        ],
+        largeurs=[
+            1.1 * cm,
+            5.1 * cm,
+            1.5 * cm,
+            3.1 * cm,
+            5.1 * cm,
+            3.1 * cm,
+            2.5 * cm,
+        ],
+    )
 
-    table = Table(data, colWidths=[6 * cm, 3.5 * cm, 6 * cm, 3.5 * cm, 3 * cm])
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#073b82")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#dbe3ef")),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f7faff")]),
-        ("PADDING", (0, 0), (-1, -1), 7),
-    ]))
-    elements.append(table)
-    document.build(elements)
-    return response
+
+@login_required
+@acces_requis("rapports")
+def rapport_lecteurs_pdf(request):
+    response = HttpResponse(content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="registre-lecteurs.pdf"'
+    lecteurs = Lecteur.objects.select_related("candidat").order_by(
+        "candidat__nom",
+        "candidat__post_nom",
+        "candidat__prenom",
+    )
+    return _construire_rapport_tableau_pdf(
+        response=response,
+        request=request,
+        titre="Registre général des lecteurs",
+        sous_titre=(
+            "Répertoire administratif des lecteurs avec leur niveau, leur "
+            "statut et leurs dates d’intégration."
+        ),
+        synthese=[
+            ("Total", lecteurs.count()),
+            ("Actifs", lecteurs.filter(statut="ACTIF").count()),
+            ("Suspendus", lecteurs.filter(statut="SUSPENDU").count()),
+            ("Retirés", lecteurs.filter(statut="RETIRE").count()),
+        ],
+        note_lecture=(
+            "Le registre reprend tous les lecteurs enregistrés. Le statut "
+            "permet de distinguer les membres actifs, suspendus et retirés "
+            "au moment de la génération."
+        ),
+        entetes=[
+            "N°",
+            "Matricule",
+            "Nom complet",
+            "Niveau",
+            "Statut",
+            "Admission",
+            "Intégration",
+        ],
+        lignes=[
+            [
+                numero,
+                lecteur.numero_lecteur,
+                str(lecteur.candidat),
+                lecteur.get_niveau_display(),
+                lecteur.get_statut_display(),
+                lecteur.date_admission.strftime("%d/%m/%Y"),
+                lecteur.date_integration.strftime("%d/%m/%Y"),
+            ]
+            for numero, lecteur in enumerate(lecteurs, start=1)
+        ],
+        largeurs=[
+            1.1 * cm,
+            3.1 * cm,
+            6 * cm,
+            3.2 * cm,
+            2.6 * cm,
+            3 * cm,
+            3 * cm,
+        ],
+    )
+
+
+@login_required
+@acces_requis("rapports")
+def rapport_assiduite_pdf(request):
+    response = HttpResponse(content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="rapport-assiduite.pdf"'
+    lecteurs = Lecteur.objects.select_related("candidat").annotate(
+        total_presences=Count("presence"),
+        nombre_presents=Count(
+            "presence",
+            filter=Q(presence__statut_presence="PRESENT"),
+        ),
+        nombre_absents=Count(
+            "presence",
+            filter=Q(presence__statut_presence="ABSENT"),
+        ),
+        nombre_excuses=Count(
+            "presence",
+            filter=Q(presence__statut_presence="EXCUSE"),
+        ),
+    ).order_by("candidat__nom", "candidat__post_nom", "candidat__prenom")
+    total_pointages = Presence.objects.count()
+    total_presents = Presence.objects.filter(statut_presence="PRESENT").count()
+    return _construire_rapport_tableau_pdf(
+        response=response,
+        request=request,
+        titre="Synthèse générale d’assiduité",
+        sous_titre=(
+            "Récapitulatif des présences, absences et excuses enregistrées "
+            "pour chaque lecteur."
+        ),
+        synthese=[
+            ("Lecteurs", lecteurs.count()),
+            ("Pointages", total_pointages),
+            ("Présences", total_presents),
+            (
+                "Taux global",
+                (
+                    f"{round((total_presents / total_pointages) * 100)} %"
+                    if total_pointages else "—"
+                ),
+            ),
+        ],
+        note_lecture=(
+            "Le taux d’assiduité correspond au nombre de présences rapporté "
+            "au nombre total de pointages enregistrés. L’absence de pointage "
+            "n’est pas assimilée automatiquement à une absence."
+        ),
+        entetes=[
+            "N°",
+            "Matricule",
+            "Lecteur",
+            "Présent",
+            "Absent",
+            "Excusé",
+            "Total",
+            "Taux",
+        ],
+        lignes=[
+            [
+                numero,
+                lecteur.numero_lecteur,
+                str(lecteur.candidat),
+                lecteur.nombre_presents,
+                lecteur.nombre_absents,
+                lecteur.nombre_excuses,
+                lecteur.total_presences,
+                (
+                    f"{round((lecteur.nombre_presents / lecteur.total_presences) * 100)} %"
+                    if lecteur.total_presences else "—"
+                ),
+            ]
+            for numero, lecteur in enumerate(lecteurs, start=1)
+        ],
+        largeurs=[
+            1.1 * cm,
+            3.1 * cm,
+            6 * cm,
+            2.2 * cm,
+            2.2 * cm,
+            2.2 * cm,
+            2.2 * cm,
+            2.4 * cm,
+        ],
+    )
+
+
+def _montant_par_devise(montant, devise):
+    """Présente un montant sans confondre les devises."""
+    valeur = f"{montant or 0:,.2f}".replace(",", " ").replace(".", ",")
+    return f"{valeur} {devise}"
+
+
+@login_required
+@acces_requis("rapports")
+def rapport_etat_groupe_pdf(request):
+    """Produit la photographie administrative actuelle du groupe."""
+    aujourd_hui = timezone.localdate()
+    lecteurs = Lecteur.objects.select_related("candidat").order_by(
+        "candidat__nom",
+        "candidat__post_nom",
+        "candidat__prenom",
+    )
+    effectif_actuel = lecteurs.exclude(statut="RETIRE")
+    lecteurs_actifs = lecteurs.filter(statut="ACTIF")
+
+    response = HttpResponse(content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="rapport-etat-groupe.pdf"'
+    return _construire_rapport_tableau_pdf(
+        response=response,
+        request=request,
+        titre="Rapport sur l’état du groupe",
+        sous_titre=(
+            "Photographie des recrutements et de l’effectif de la Commission "
+            "des Lecteurs au moment de la génération du document."
+        ),
+        synthese=[
+            (f"Recrutés en {aujourd_hui.year}", lecteurs.filter(
+                date_integration__year=aujourd_hui.year,
+            ).count()),
+            ("Effectif actuel", effectif_actuel.count()),
+            ("Lecteurs actifs", lecteurs_actifs.count()),
+            ("Suspendus", lecteurs.filter(statut="SUSPENDU").count()),
+        ],
+        note_lecture=(
+            "Les recrutements correspondent aux lecteurs intégrés pendant "
+            "l’année en cours. L’effectif actuel exclut les lecteurs retirés ; "
+            "les lecteurs actifs constituent le groupe opérationnel."
+        ),
+        entetes=[
+            "N°",
+            "Matricule",
+            "Lecteur",
+            "Niveau",
+            "Statut",
+            "Date d’intégration",
+        ],
+        lignes=[
+            [
+                numero,
+                lecteur.numero_lecteur,
+                str(lecteur.candidat),
+                lecteur.get_niveau_display(),
+                lecteur.get_statut_display(),
+                lecteur.date_integration.strftime("%d/%m/%Y"),
+            ]
+            for numero, lecteur in enumerate(lecteurs, start=1)
+        ],
+        largeurs=[1.1 * cm, 3.1 * cm, 7.2 * cm, 3.4 * cm, 3.2 * cm, 4.2 * cm],
+    )
+
+
+@login_required
+@acces_requis("rapports")
+def rapport_lecteurs_actifs_pdf(request):
+    """Détaille l’assiduité et les cotisations de chaque lecteur actif."""
+    lecteurs = Lecteur.objects.select_related("candidat").filter(
+        statut="ACTIF",
+    ).annotate(
+        total_pointages=Count("presence"),
+        nombre_presents=Count(
+            "presence",
+            filter=Q(presence__statut_presence="PRESENT"),
+        ),
+        nombre_absents=Count(
+            "presence",
+            filter=Q(presence__statut_presence="ABSENT"),
+        ),
+        nombre_excuses=Count(
+            "presence",
+            filter=Q(presence__statut_presence="EXCUSE"),
+        ),
+    ).order_by("candidat__nom", "candidat__post_nom", "candidat__prenom")
+    cotisations = Cotisation.objects.filter(lecteur__statut="ACTIF")
+    totaux_cotisations = _total_par_devise(cotisations)
+
+    cotisations_par_lecteur = {}
+    for ligne in cotisations.values("lecteur_id", "devise").annotate(
+        montant=Sum("montant"),
+    ):
+        cotisations_par_lecteur.setdefault(ligne["lecteur_id"], {})[
+            ligne["devise"]
+        ] = ligne["montant"] or 0
+
+    response = HttpResponse(content_type="application/pdf")
+    response["Content-Disposition"] = 'attachment; filename="rapport-lecteurs-actifs.pdf"'
+    return _construire_rapport_tableau_pdf(
+        response=response,
+        request=request,
+        titre="Rapport des lecteurs actifs",
+        sous_titre=(
+            "Suivi individuel des présences et des cotisations enregistrées. "
+            "Les montants sont présentés séparément par devise."
+        ),
+        synthese=[
+            ("Lecteurs actifs", lecteurs.count()),
+            ("Présences", Presence.objects.filter(
+                lecteur__statut="ACTIF",
+                statut_presence="PRESENT",
+            ).count()),
+            ("Cotisations CDF", _montant_par_devise(totaux_cotisations["CDF"], "CDF")),
+            ("Cotisations USD", _montant_par_devise(totaux_cotisations["USD"], "USD")),
+        ],
+        note_lecture=(
+            "Seuls les lecteurs au statut actif figurent dans ce suivi. Les "
+            "cotisations correspondent aux paiements enregistrés et les "
+            "montants en CDF et en USD restent strictement séparés."
+        ),
+        entetes=[
+            "N°",
+            "Matricule",
+            "Lecteur",
+            "Présent",
+            "Absent",
+            "Excusé",
+            "Taux",
+            "Cotisations CDF",
+            "Cotisations USD",
+        ],
+        lignes=[
+            [
+                numero,
+                lecteur.numero_lecteur,
+                str(lecteur.candidat),
+                lecteur.nombre_presents,
+                lecteur.nombre_absents,
+                lecteur.nombre_excuses,
+                (
+                    f"{round((lecteur.nombre_presents / lecteur.total_pointages) * 100)} %"
+                    if lecteur.total_pointages else "—"
+                ),
+                _montant_par_devise(
+                    cotisations_par_lecteur.get(lecteur.id, {}).get("CDF"), "CDF",
+                ),
+                _montant_par_devise(
+                    cotisations_par_lecteur.get(lecteur.id, {}).get("USD"), "USD",
+                ),
+            ]
+            for numero, lecteur in enumerate(lecteurs, start=1)
+        ],
+        largeurs=[1 * cm, 2.6 * cm, 5.4 * cm, 1.7 * cm, 1.7 * cm, 1.7 * cm, 1.6 * cm, 3.5 * cm, 3.5 * cm],
+    )

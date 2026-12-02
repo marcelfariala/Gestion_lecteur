@@ -5,9 +5,31 @@ from .models import Utilisateur, Role
 
 
 class UtilisateurAdmin(UserAdmin):
-    list_display = ('username', 'email', 'first_name', 'last_name', 'is_staff', 'is_active')
+    list_display = (
+        'username',
+        'email',
+        'first_name',
+        'last_name',
+        'role',
+        'fonction',
+        'is_staff',
+        'is_active',
+    )
+    list_filter = UserAdmin.list_filter + ('role', 'fonction')
     search_fields = ('username', 'email', 'first_name', 'last_name')
     ordering = ('username',)
+    fieldsets = UserAdmin.fieldsets + (
+        (
+            "Organisation",
+            {
+                "fields": ("role", "fonction"),
+                "description": (
+                    "La fonction de responsabilité s’ajoute au rôle principal "
+                    "sans le remplacer."
+                ),
+            },
+        ),
+    )
 
 
 class RoleAdmin(admin.ModelAdmin):

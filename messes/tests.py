@@ -4,14 +4,21 @@ from django.utils import timezone
 
 from candidats.models import Candidat
 from comptes.models import Role, Utilisateur
+from comptes.permissions import possede_acces
 from lecteurs.models import Lecteur
+from notifications.models import Notification
 
 from .models import (
     Affectation,
+    CalendrierLiturgique,
+    CelebrationLiturgique,
+    CouleurLiturgique,
     DisponibiliteLecteur,
     HistoriqueMesse,
+    LectureLiturgique,
     Messe,
     RemplacementMesse,
+    TempsLiturgique,
 )
 
 
@@ -287,7 +294,7 @@ class ProgrammeHebdomadaireTests(TestCase):
         response = self.client.get(reverse("tableau_bord_messes"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Tableau de bord des messes")
+        self.assertContains(response, "Accueil des messes")
         self.assertContains(response, "Lecteurs assignés")
 
     def test_classement_affiche_le_nom_du_lecteur_sans_matricule(self):
@@ -352,7 +359,7 @@ class ProgrammeHebdomadaireTests(TestCase):
             heure_fin="06:40",
             lieu="Cathédrale",
         )
-        Affectation.objects.create(
+        affectation = Affectation.objects.create(
             messe=messe,
             lecteur=lecteur,
             role_liturgique="LECTEUR_UNIQUE",
@@ -365,6 +372,40 @@ class ProgrammeHebdomadaireTests(TestCase):
         self.assertContains(response, "Lecteurs affectés")
         self.assertContains(response, lecteur.candidat)
         self.assertContains(response, "Historique de cette messe")
+        self.assertContains(response, "Retirer du programme")
+        self.assertContains(
+            response,
+            f'{reverse("supprimer_affectation", args=[affectation.pk])}?retour=detail',
+        )
+
+    def test_retrait_depuis_la_fiche_revient_sur_la_messe(self):
+        lecteur = self.creer_lecteur(1)
+        messe = Messe.objects.create(
+            type_messe=Messe.Type.SEMAINE,
+            date_messe="2026-12-20",
+            heure_debut="06:00",
+            heure_fin="06:40",
+        )
+        affectation = Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+        )
+        self.client.force_login(self.administrateur)
+
+        confirmation = self.client.get(
+            reverse("supprimer_affectation", args=[affectation.pk]),
+            {"retour": "detail"},
+        )
+        self.assertContains(confirmation, "Confirmer le retrait")
+
+        response = self.client.post(
+            reverse("supprimer_affectation", args=[affectation.pk]),
+            {"retour_detail": "1"},
+        )
+
+        self.assertRedirects(response, reverse("detail_messe", args=[messe.pk]))
+        self.assertFalse(Affectation.objects.filter(pk=affectation.pk).exists())
 
     def test_routes_de_gestion_des_messes_sont_accessibles_au_responsable(self):
         lecteur = self.creer_lecteur(1)
@@ -373,6 +414,7 @@ class ProgrammeHebdomadaireTests(TestCase):
             date_messe="2026-12-20",
             heure_debut="06:00",
             heure_fin="06:40",
+            statut=Messe.Statut.PUBLIEE,
         )
         affectation = Affectation.objects.create(
             messe=messe,
@@ -419,6 +461,7 @@ class ProgrammeHebdomadaireTests(TestCase):
             date_messe="2026-12-20",
             heure_debut="06:00",
             heure_fin="06:40",
+            statut=Messe.Statut.PUBLIEE,
         )
         self.client.force_login(utilisateur)
 
@@ -441,6 +484,7 @@ class ProgrammeHebdomadaireTests(TestCase):
             date_messe="2026-12-20",
             heure_debut="06:00",
             heure_fin="06:40",
+            statut=Messe.Statut.PUBLIEE,
         )
         self.client.force_login(tresorier)
 
@@ -467,6 +511,7 @@ class ProgrammeHebdomadaireTests(TestCase):
             date_messe="2026-12-20",
             heure_debut="09:00",
             heure_fin="10:30",
+            statut=Messe.Statut.PUBLIEE,
         )
         Affectation.objects.create(
             messe=messe,
@@ -485,3 +530,714 @@ class ProgrammeHebdomadaireTests(TestCase):
         self.assertContains(response, "Mes programmations")
         self.assertContains(response, "Annonciateur")
         self.assertNotContains(response, "Modifier")
+
+
+class SynchronisationLiturgiqueMesseTests(TestCase):
+    def setUp(self):
+        self.administrateur = Utilisateur.objects.create_user(
+            username="admin-liturgie-test",
+            password="MotDePasseTest!2026",
+            post_nom="Liturgie",
+            sexe="M",
+            telephone="0000000099",
+            adresse="Adresse de test",
+            is_staff=True,
+        )
+        self.calendrier = CalendrierLiturgique.objects.create(
+            annee_civile=2026,
+            date_debut="2025-11-30",
+            date_fin="2026-11-28",
+            cycle_dimanche=CalendrierLiturgique.CycleDimanche.A,
+            cycle_semaine=CalendrierLiturgique.CycleSemaine.II,
+            statut=CalendrierLiturgique.Statut.ACTIF,
+            source_donnees=(
+                "Association épiscopale liturgique pour les pays "
+                "francophones (AELF)"
+            ),
+            reference_source=(
+                "https://www.aelf.org/2026-07-30/romain/messe"
+            ),
+        )
+        self.temps = TempsLiturgique.objects.create(
+            calendrier=self.calendrier,
+            nom=TempsLiturgique.Nom.TEMPS_ORDINAIRE,
+            couleur_liturgique=CouleurLiturgique.VERT,
+            date_debut="2026-05-25",
+            date_fin="2026-11-28",
+        )
+        self.celebration = CelebrationLiturgique.objects.create(
+            calendrier=self.calendrier,
+            temps_liturgique=self.temps,
+            nom="Jeudi de la 17e semaine du Temps ordinaire",
+            date="2026-07-30",
+            type_celebration=CelebrationLiturgique.Type.FERIAL,
+            rang_liturgique=CelebrationLiturgique.Rang.FERIE,
+            couleur_liturgique=CouleurLiturgique.VERT,
+            cycle=CelebrationLiturgique.Cycle.II,
+        )
+        self.lecture = LectureLiturgique.objects.create(
+            celebration=self.celebration,
+            type_lecture=LectureLiturgique.Type.PREMIERE_LECTURE,
+            livre_biblique="Livre du prophète Jérémie",
+            chapitre="18",
+            versets="1-6",
+            reference_biblique="Jr 18, 1-6",
+            ordre=1,
+        )
+        self.evangile = LectureLiturgique.objects.create(
+            celebration=self.celebration,
+            type_lecture=LectureLiturgique.Type.EVANGILE,
+            livre_biblique="Évangile de Jésus Christ selon saint Matthieu",
+            chapitre="13",
+            versets="47-53",
+            reference_biblique="Mt 13, 47-53",
+            ordre=4,
+        )
+
+    def creer_messe(self, date_messe, heure_debut="06:00"):
+        return Messe.objects.create(
+            type_messe=Messe.Type.SEMAINE,
+            date_messe=date_messe,
+            heure_debut=heure_debut,
+            heure_fin="06:45" if heure_debut == "06:00" else "19:00",
+            lieu="Cathédrale Notre-Dame du Congo",
+        )
+
+    def creer_lecteur_avec_compte(self, indice):
+        role_lecteur, _ = Role.objects.get_or_create(
+            nom_role=Role.Nom.LECTEUR,
+        )
+        utilisateur = Utilisateur.objects.create_user(
+            username=f"lecteur-confirmation-{indice}",
+            password="MotDePasseTest!2026",
+            role=role_lecteur,
+            post_nom="Confirmation",
+            sexe="M",
+            telephone=f"0999000{indice:03d}",
+            adresse="Kinshasa",
+        )
+        candidat = Candidat.objects.create(
+            nom=f"Confirmation{indice}",
+            post_nom="Lecteur",
+            prenom="Test",
+            sexe="M",
+            date_naissance="1990-01-01",
+            lieu_naissance="Kinshasa",
+            profession="Lecteur",
+            adresse="Kinshasa",
+            telephone=f"0888000{indice:03d}",
+            numero_bapteme=f"BAP-CONF-{indice}",
+            statut="ADMIS",
+        )
+        lecteur = Lecteur.objects.create(
+            candidat=candidat,
+            utilisateur=utilisateur,
+            numero_lecteur=f"LECT-CONF-{indice:03d}",
+            date_admission="2020-01-01",
+            date_integration="2020-01-01",
+            niveau="CONFIRME",
+            statut="ACTIF",
+        )
+        return lecteur, utilisateur
+
+    def test_plusieurs_messes_reutilisent_les_lectures_de_la_meme_date(self):
+        messe_matin = self.creer_messe("2026-07-30")
+        messe_soir = self.creer_messe("2026-07-30", "18:00")
+
+        self.assertEqual(
+            messe_matin.celebration_liturgique,
+            self.celebration,
+        )
+        self.assertEqual(
+            messe_soir.celebration_liturgique,
+            self.celebration,
+        )
+        self.assertTrue(messe_matin.lectures_chargees_automatiquement)
+        self.assertEqual(
+            list(messe_matin.lectures_liturgiques),
+            [self.lecture, self.evangile],
+        )
+
+    def test_import_ulterieur_associe_les_messes_deja_creees(self):
+        messe = self.creer_messe("2026-07-31")
+        self.assertIsNone(messe.celebration_liturgique)
+
+        celebration = CelebrationLiturgique.objects.create(
+            calendrier=self.calendrier,
+            temps_liturgique=self.temps,
+            nom="Saint Ignace de Loyola, prêtre",
+            date="2026-07-31",
+            type_celebration=(
+                CelebrationLiturgique.Type.MEMOIRE_OBLIGATOIRE
+            ),
+            rang_liturgique=CelebrationLiturgique.Rang.MEMOIRE,
+            couleur_liturgique=CouleurLiturgique.BLANC,
+            cycle=CelebrationLiturgique.Cycle.II,
+        )
+
+        messe.refresh_from_db()
+        self.assertEqual(messe.celebration_liturgique, celebration)
+        self.assertTrue(messe.lectures_chargees_automatiquement)
+
+    def test_changement_de_date_retire_une_ancienne_celebration(self):
+        messe = self.creer_messe("2026-07-30")
+
+        messe.date_messe = "2026-08-01"
+        messe.save(update_fields=["date_messe"])
+
+        messe.refresh_from_db()
+        self.assertIsNone(messe.celebration_liturgique)
+        self.assertFalse(messe.lectures_chargees_automatiquement)
+
+    def test_suppression_celebration_actualise_les_messes(self):
+        messe = self.creer_messe("2026-07-30")
+
+        self.celebration.delete()
+
+        messe.refresh_from_db()
+        self.assertIsNone(messe.celebration_liturgique)
+        self.assertFalse(messe.lectures_chargees_automatiquement)
+
+    def test_api_retourne_la_celebration_et_les_lectures(self):
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(
+            reverse("informations_liturgiques_date"),
+            {"date": "2026-07-30"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        donnees = response.json()
+        self.assertTrue(donnees["trouve"])
+        self.assertEqual(
+            donnees["celebration"]["nom"],
+            self.celebration.nom,
+        )
+        self.assertEqual(
+            donnees["celebration"]["temps_liturgique"],
+            "Temps ordinaire",
+        )
+        self.assertEqual(
+            donnees["lectures"][0]["reference_biblique"],
+            "Jr 18, 1-6",
+        )
+
+    def test_api_indique_clairement_une_date_sans_donnees(self):
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(
+            reverse("informations_liturgiques_date"),
+            {"date": "2026-08-01"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["trouve"])
+
+    def test_api_refuse_une_date_invalide(self):
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(
+            reverse("informations_liturgiques_date"),
+            {"date": "date-incorrecte"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(response.json()["trouve"])
+
+    def test_formulaire_charge_le_panneau_et_le_script_liturgiques(self):
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(reverse("ajouter_messe"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="app-liturgical-preview"')
+        self.assertContains(response, "calendrier-liturgique.js")
+        self.assertContains(
+            response,
+            reverse("informations_liturgiques_date"),
+        )
+
+    def test_detail_messe_affiche_le_dossier_liturgique_complet(self):
+        messe = self.creer_messe("2026-07-30")
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(reverse("detail_messe", args=[messe.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.celebration.nom)
+        self.assertContains(response, "Temps ordinaire")
+        self.assertContains(response, "Jr 18, 1-6")
+        self.assertContains(response, "Mt 13, 47-53")
+        self.assertContains(response, "Source")
+        self.assertContains(response, "AELF")
+
+    def test_calendrier_affiche_resume_et_lien_vers_detail(self):
+        messe = self.creer_messe("2026-07-30")
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(
+            reverse("calendrier_messes"),
+            {
+                "vue": "mois",
+                "date_reference": "2026-07-01",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.celebration.nom)
+        self.assertContains(response, "Jr 18, 1-6")
+        self.assertContains(response, "Mt 13, 47-53")
+        self.assertContains(response, reverse("detail_messe", args=[messe.pk]))
+
+    def test_calendrier_affiche_liturgie_avant_creation_d_une_messe(self):
+        self.lecture.variante = LectureLiturgique.Variante.LONGUE
+        self.lecture.save(update_fields=["variante"])
+        LectureLiturgique.objects.create(
+            celebration=self.celebration,
+            type_lecture=LectureLiturgique.Type.PREMIERE_LECTURE,
+            variante=LectureLiturgique.Variante.BREVE,
+            livre_biblique="Livre du prophète Jérémie",
+            reference_biblique="Jr 18, 1-3",
+            ordre=2,
+        )
+        self.client.force_login(self.administrateur)
+
+        response = self.client.get(
+            reverse("calendrier_messes"),
+            {"vue": "mois", "date_reference": "2026-07-01"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Liturgie du jour")
+        self.assertContains(response, self.celebration.nom)
+        self.assertContains(response, "Forme longue")
+        self.assertContains(response, "Forme brève")
+        self.assertContains(response, "Jr 18, 1-3")
+
+    def test_programmation_lie_automatiquement_la_premiere_lecture(self):
+        lecteur, _ = self.creer_lecteur_avec_compte(1)
+        messe = self.creer_messe("2026-07-30")
+        self.client.force_login(self.administrateur)
+
+        response = self.client.post(
+            reverse("programmer_messe", args=[messe.pk]),
+            {"lecteur_poste_1": lecteur.pk},
+        )
+
+        self.assertRedirects(response, reverse("liste_messes"))
+        affectation = Affectation.objects.get(messe=messe)
+        self.assertEqual(affectation.lecture_liturgique, self.lecture)
+        self.assertEqual(
+            affectation.role_liturgique,
+            "LECTEUR_UNIQUE",
+        )
+
+    def test_secretaire_choisit_la_forme_breve_ou_longue(self):
+        lecteur, _ = self.creer_lecteur_avec_compte(8)
+        self.lecture.variante = LectureLiturgique.Variante.LONGUE
+        self.lecture.titre = "Lecture du livre du prophète Jérémie"
+        self.lecture.save(update_fields=["variante", "titre"])
+        lecture_breve = LectureLiturgique.objects.create(
+            celebration=self.celebration,
+            type_lecture=LectureLiturgique.Type.PREMIERE_LECTURE,
+            variante=LectureLiturgique.Variante.BREVE,
+            titre="Lecture brève du livre du prophète Jérémie",
+            livre_biblique="Livre du prophète Jérémie",
+            reference_biblique="Jr 18, 1-3",
+            ordre=2,
+        )
+        messe = self.creer_messe("2026-07-30")
+        self.client.force_login(self.administrateur)
+
+        page = self.client.get(reverse("programmer_messe", args=[messe.pk]))
+
+        self.assertContains(page, "Forme longue")
+        self.assertContains(page, "Forme brève")
+        self.assertContains(page, "niveau Confirmé")
+        self.assertContains(page, "forme brève pour un débutant")
+
+        response = self.client.post(
+            reverse("programmer_messe", args=[messe.pk]),
+            {
+                "lecteur_poste_1": lecteur.pk,
+                "lecture_poste_1": lecture_breve.pk,
+            },
+        )
+
+        self.assertRedirects(response, reverse("liste_messes"))
+        affectation = Affectation.objects.get(messe=messe)
+        self.assertEqual(affectation.lecture_liturgique, lecture_breve)
+
+    def test_lecteur_consulte_la_lecture_exactement_attribuee(self):
+        lecteur, utilisateur = self.creer_lecteur_avec_compte(9)
+        self.celebration.source_url = (
+            "https://www.aelf.org/2026-07-30/romain/messe"
+        )
+        self.celebration.save(update_fields=["source_url"])
+        self.lecture.variante = LectureLiturgique.Variante.BREVE
+        self.lecture.titre = "Lecture brève du livre du prophète Jérémie"
+        self.lecture.save(update_fields=["variante", "titre"])
+        messe = self.creer_messe("2026-07-30")
+        messe.statut = Messe.Statut.PUBLIEE
+        messe.save(update_fields=["statut"])
+        Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+            lecture_liturgique=self.lecture,
+        )
+        self.client.force_login(utilisateur)
+
+        response = self.client.get(
+            reverse("mes_programmations"),
+            {"mois": "2026-07"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Forme brève")
+        self.assertContains(response, "Jr 18, 1-6")
+        self.assertContains(
+            response,
+            "Lecture brève du livre du prophète Jérémie",
+        )
+        self.assertContains(response, "Lire le texte officiel")
+        self.assertContains(response, self.celebration.source_url)
+        notification = Notification.objects.get(utilisateur=utilisateur)
+        self.assertIn("forme brève", notification.message)
+        self.assertIn("Jr 18, 1-6", notification.message)
+
+    def test_lecteur_confirme_personnellement_sa_disponibilite(self):
+        lecteur, utilisateur = self.creer_lecteur_avec_compte(2)
+        messe = self.creer_messe("2026-12-20")
+        messe.statut = Messe.Statut.PUBLIEE
+        messe.save(update_fields=["statut"])
+        affectation = Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+        )
+        self.client.force_login(utilisateur)
+
+        response = self.client.post(
+            reverse("confirmer_affectation", args=[affectation.pk])
+        )
+
+        self.assertRedirects(
+            response,
+            f"{reverse('mes_programmations')}?mois=2026-12",
+        )
+        affectation.refresh_from_db()
+        self.assertTrue(affectation.confirme)
+        self.assertIsNotNone(affectation.confirme_le)
+        self.assertTrue(
+            HistoriqueMesse.objects.filter(
+                affectation=affectation,
+                action=HistoriqueMesse.Action.CONFIRMATION,
+                modifie_par=utilisateur,
+            ).exists()
+        )
+
+    def test_lecteur_ne_peut_pas_confirmer_affectation_d_un_autre(self):
+        lecteur, _ = self.creer_lecteur_avec_compte(3)
+        autre_lecteur, autre_utilisateur = self.creer_lecteur_avec_compte(4)
+        messe = self.creer_messe("2026-12-20")
+        affectation = Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+        )
+        self.client.force_login(autre_utilisateur)
+
+        response = self.client.post(
+            reverse("confirmer_affectation", args=[affectation.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        affectation.refresh_from_db()
+        self.assertFalse(affectation.confirme)
+        self.assertNotEqual(lecteur, autre_lecteur)
+
+    def test_confirmation_exige_une_requete_post(self):
+        lecteur, utilisateur = self.creer_lecteur_avec_compte(5)
+        messe = self.creer_messe("2026-12-20")
+        affectation = Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+        )
+        self.client.force_login(utilisateur)
+
+        response = self.client.get(
+            reverse("confirmer_affectation", args=[affectation.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_changement_horaire_reinitialise_la_confirmation(self):
+        lecteur, utilisateur = self.creer_lecteur_avec_compte(6)
+        messe = self.creer_messe("2026-12-20")
+        affectation = Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+            confirme=True,
+            confirme_le=timezone.now(),
+        )
+
+        messe.heure_debut = "07:00"
+        messe.heure_fin = "07:45"
+        messe.save(update_fields=["heure_debut", "heure_fin"])
+
+        affectation.refresh_from_db()
+        self.assertFalse(affectation.confirme)
+        self.assertIsNone(affectation.confirme_le)
+        self.assertIsNotNone(utilisateur)
+
+    def test_espace_lecteur_affiche_action_de_confirmation(self):
+        lecteur, utilisateur = self.creer_lecteur_avec_compte(7)
+        messe = self.creer_messe("2026-12-20")
+        messe.statut = Messe.Statut.PUBLIEE
+        messe.save(update_fields=["statut"])
+        Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+        )
+        self.client.force_login(utilisateur)
+
+        response = self.client.get(
+            reverse("mes_programmations"),
+            {"mois": "2026-12"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Confirmer ma disponibilité")
+
+
+class PublicationMesseTests(TestCase):
+    def setUp(self):
+        role_president, _ = Role.objects.get_or_create(
+            nom_role=Role.Nom.PRESIDENT,
+        )
+        role_secretaire, _ = Role.objects.get_or_create(
+            nom_role=Role.Nom.SECRETAIRE,
+        )
+        role_lecteur, _ = Role.objects.get_or_create(
+            nom_role=Role.Nom.LECTEUR,
+        )
+        self.president = Utilisateur.objects.create_user(
+            username="president-publication-test",
+            password="MotDePasseTest!2026",
+            role=role_president,
+        )
+        self.secretaire = Utilisateur.objects.create_user(
+            username="secretaire-publication-test",
+            password="MotDePasseTest!2026",
+            role=role_secretaire,
+        )
+        self.utilisateur_lecteur = Utilisateur.objects.create_user(
+            username="lecteur-publication-test",
+            password="MotDePasseTest!2026",
+            role=role_lecteur,
+        )
+
+    def creer_messe(self, nom, statut=Messe.Statut.BROUILLON):
+        return Messe.objects.create(
+            nom=nom,
+            type_messe=Messe.Type.SEMAINE,
+            date_messe="2026-12-20",
+            heure_debut="06:00",
+            heure_fin="06:40",
+            lieu="Cathédrale",
+            statut=statut,
+        )
+
+    def creer_lecteur(self):
+        candidat = Candidat.objects.create(
+            nom="Publication",
+            post_nom="Lecteur",
+            prenom="Test",
+            sexe="M",
+            date_naissance="1990-01-01",
+            lieu_naissance="Kinshasa",
+            profession="Lecteur",
+            adresse="Kinshasa",
+            telephone="0811111199",
+            numero_bapteme="BAP-PUBLICATION",
+            statut="ADMIS",
+        )
+        return Lecteur.objects.create(
+            candidat=candidat,
+            utilisateur=self.utilisateur_lecteur,
+            numero_lecteur="LECT-PUBLICATION",
+            date_admission="2020-01-01",
+            date_integration="2020-01-01",
+            niveau="CONFIRME",
+            statut="ACTIF",
+        )
+
+    def test_droits_separent_preparation_et_publication(self):
+        self.assertTrue(possede_acces(self.secretaire, "gestion_messes"))
+        self.assertFalse(
+            possede_acces(self.secretaire, "validation_messes")
+        )
+        self.assertFalse(
+            possede_acces(self.secretaire, "publication_messes")
+        )
+        self.assertTrue(possede_acces(self.president, "gestion_messes"))
+        self.assertTrue(
+            possede_acces(self.president, "validation_messes")
+        )
+        self.assertTrue(
+            possede_acces(self.president, "publication_messes")
+        )
+
+    def test_secretaire_ne_peut_ni_valider_ni_publier(self):
+        messe = self.creer_messe("Brouillon secrétaire")
+        self.client.force_login(self.secretaire)
+
+        reponse_validation = self.client.post(
+            reverse("valider_messe", args=[messe.pk])
+        )
+        reponse_publication = self.client.post(
+            reverse("publier_messe", args=[messe.pk])
+        )
+
+        self.assertRedirects(reponse_validation, reverse("dashboard"))
+        self.assertRedirects(reponse_publication, reverse("dashboard"))
+        messe.refresh_from_db()
+        self.assertEqual(messe.statut, Messe.Statut.BROUILLON)
+
+    def test_president_valide_et_publie_automatiquement_le_programme(self):
+        messe = self.creer_messe("Programme président")
+        self.client.force_login(self.president)
+
+        response = self.client.post(
+            reverse("valider_messe", args=[messe.pk])
+        )
+        self.assertRedirects(
+            response,
+            reverse("detail_messe", args=[messe.pk]),
+        )
+        messe.refresh_from_db()
+        self.assertEqual(messe.statut, Messe.Statut.PUBLIEE)
+
+    def test_validation_et_publication_exigent_post(self):
+        messe = self.creer_messe("Protection POST")
+        self.client.force_login(self.president)
+
+        self.assertEqual(
+            self.client.get(
+                reverse("valider_messe", args=[messe.pk])
+            ).status_code,
+            405,
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("publier_messe", args=[messe.pk])
+            ).status_code,
+            405,
+        )
+
+    def test_lecteur_ne_voit_que_les_programmes_publies(self):
+        brouillon = self.creer_messe("Messe confidentielle")
+        publiee = Messe.objects.create(
+            nom="Messe visible",
+            type_messe=Messe.Type.SEMAINE,
+            date_messe="2026-12-21",
+            heure_debut="06:00",
+            heure_fin="06:40",
+            statut=Messe.Statut.PUBLIEE,
+        )
+        self.client.force_login(self.utilisateur_lecteur)
+
+        response = self.client.get(reverse("liste_messes"))
+
+        self.assertNotContains(response, brouillon.nom)
+        self.assertContains(response, publiee.nom)
+        self.assertEqual(
+            self.client.get(
+                reverse("detail_messe", args=[brouillon.pk])
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("detail_messe", args=[publiee.pk])
+            ).status_code,
+            200,
+        )
+
+    def test_validation_automatique_publie_et_notifie_les_lecteurs(self):
+        messe = self.creer_messe("Messe avec notification")
+        lecteur = self.creer_lecteur()
+        Affectation.objects.create(
+            messe=messe,
+            lecteur=lecteur,
+            role_liturgique="LECTEUR_UNIQUE",
+            ordre=1,
+        )
+        self.assertEqual(Notification.objects.count(), 0)
+        self.client.force_login(self.president)
+
+        self.client.post(reverse("valider_messe", args=[messe.pk]))
+
+        self.assertEqual(
+            Notification.objects.filter(
+                utilisateur=self.utilisateur_lecteur,
+                lu=False,
+            ).count(),
+            1,
+        )
+
+    def test_modification_d_un_programme_valide_le_replace_en_brouillon(self):
+        messe = self.creer_messe(
+            "Programme à corriger",
+            statut=Messe.Statut.VALIDEE,
+        )
+        self.client.force_login(self.secretaire)
+
+        response = self.client.post(
+            reverse("modifier_messe", args=[messe.pk]),
+            {
+                "type_messe": Messe.Type.SEMAINE,
+                "date_messe": "2026-12-20",
+                "heure_debut": "06:00",
+                "heure_fin": "06:40",
+                "nombre_lecteurs_requis": 1,
+                "lieu": "Chapelle",
+                "description": "",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("detail_messe", args=[messe.pk]),
+        )
+        messe.refresh_from_db()
+        self.assertEqual(messe.statut, Messe.Statut.BROUILLON)
+        self.assertEqual(messe.lieu, "Chapelle")
+
+    def test_secretaire_ne_modifie_pas_un_programme_deja_publie(self):
+        messe = self.creer_messe(
+            "Programme publié verrouillé",
+            statut=Messe.Statut.PUBLIEE,
+        )
+        self.client.force_login(self.secretaire)
+
+        response = self.client.get(
+            reverse("modifier_messe", args=[messe.pk])
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("detail_messe", args=[messe.pk]),
+        )
+        messe.refresh_from_db()
+        self.assertEqual(messe.statut, Messe.Statut.PUBLIEE)

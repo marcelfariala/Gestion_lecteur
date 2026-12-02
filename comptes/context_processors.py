@@ -24,10 +24,17 @@ def droits_utilisateur(request):
         "presences",
         "messes",
         "gestion_messes",
+        "validation_messes",
+        "publication_messes",
         "cotisations",
         "consultation_cotisations",
         "statistiques",
         "rapports",
+        "consultation_reglements",
+        "gestion_reglements",
+        "sanctions",
+        "gestion_sanctions",
+        "validation_sanctions",
     )
     return {
         "droits": {

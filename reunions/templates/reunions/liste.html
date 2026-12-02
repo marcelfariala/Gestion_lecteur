@@ -11,7 +11,7 @@
             <p>Planifiez les rencontres, consultez leur déroulement et gérez les feuilles de présence.</p>
         </div>
         <div class="app-meetings__hero-actions">
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Accueil</a>
             {% if droits.presences %}
                 <a class="btn btn-outline-primary" href="{% url 'feuilles_presences' %}"><i class="bi bi-check2-square me-1" aria-hidden="true"></i> Présences</a>
                 <a class="btn btn-outline-primary" href="{% url 'liste_presences' %}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i> Historique</a>
@@ -28,7 +28,7 @@
     </form>
 
     <section class="app-meetings__table-panel">
-        <div class="app-meetings__table-head"><div><h2>Calendrier des réunions</h2><p>{{ reunions|length }} réunion{{ reunions|length|pluralize }} affichée{{ reunions|length|pluralize }}.</p></div><span><i class="bi bi-info-circle me-1" aria-hidden="true"></i> Les présences sont accessibles depuis chaque réunion.</span></div>
+        <div class="app-meetings__table-head"><div><h2>Calendrier des réunions</h2><p>{{ reunions|length }} réunion{{ reunions|length|pluralize }} affichée{{ reunions|length|pluralize }}.</p></div><span><i class="bi bi-info-circle me-1" aria-hidden="true"></i> Chaque réunion programmée possède sa feuille de présence.</span></div>
         <div class="table-responsive">
             <table class="table app-meetings__table mb-0">
                 <thead><tr><th>Réunion</th><th>Date et heure</th><th>Responsable</th><th>Statut</th>{% if droits.presences %}<th class="text-end">Action</th>{% endif %}</tr></thead>
@@ -39,7 +39,7 @@
                             <td><strong>{{ reunion.date_reunion|date:"d/m/Y" }}</strong><small><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ reunion.heure_debut|time:"H:i" }} – {{ reunion.heure_fin|time:"H:i" }}</small></td>
                             <td><span class="app-meetings__responsable"><i class="bi bi-person me-1" aria-hidden="true"></i>{{ reunion.responsable|default:"Non renseigné" }}</span></td>
                             <td><span class="app-meetings__status app-reunions__statut--{{ reunion.statut|lower }}">{{ reunion.get_statut_display }}</span></td>
-                            {% if droits.presences %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'saisir_presences_reunion' reunion.id %}"><i class="bi bi-check2-square me-1" aria-hidden="true"></i> Présence</a></td>{% endif %}
+                            {% if droits.presences %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'saisir_presences_reunion' reunion.id %}"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>{% if reunion.statut == 'PREVUE' %} Ouvrir la feuille{% else %} Consulter la feuille{% endif %}</a></td>{% endif %}
                         </tr>
                     {% empty %}
                         <tr><td colspan="{% if droits.presences %}5{% else %}4{% endif %}" class="text-center text-muted py-5">Aucune réunion ne correspond à votre recherche.</td></tr>

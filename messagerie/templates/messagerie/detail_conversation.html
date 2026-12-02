@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ conversation.sujet }}{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
+
+{% block content %}
+<div class="app-dashboard">
+    <div class="app-dashboard__main" style="margin-left: 0;">
+        <header class="app-dashboard__topbar">
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'liste_conversations' %}" aria-label="Retour aux conversations"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+                <p class="app-dashboard__page-title">Conversation privée</p>
+            </div>
+            <a class="btn btn-outline-primary" href="{% url 'nouvelle_conversation' %}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Nouveau</a>
+        </header>
+
+        <main class="app-dashboard__content">
+            <section class="app-messaging app-messaging--thread">
+                <header class="app-messaging__thread-header">
+                    <span class="app-messaging__thread-avatar">
+                        {% if conversation.interlocuteur.photo %}
+                            <img src="{{ conversation.interlocuteur.photo.url }}" alt="Photo de {{ conversation.interlocuteur.get_full_name|default:conversation.interlocuteur.username }}">
+                        {% else %}
+                            <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+                        {% endif %}
+                        <i class="bi bi-circle-fill" aria-label="Compte actif"></i>
+                    </span>
+                    <div class="app-messaging__thread-identity">
+                        <div class="app-messaging__thread-person">
+                            <h1>{{ conversation.interlocuteur.get_full_name|default:conversation.interlocuteur.username }}</h1>
+                            <span>{{ conversation.interlocuteur.role|default:"Membre" }}</span>
+                        </div>
+                        <p><i class="bi bi-chat-left-text" aria-hidden="true"></i> {{ conversation.sujet }}</p>
+                    </div>
+                    <div class="app-messaging__thread-security">
+                        <span class="app-messaging__private"><i class="bi bi-lock-fill" aria-hidden="true"></i> Conversation privée</span>
+                        <small>Seuls les participants peuvent la consulter</small>
+                    </div>
+                </header>
+
+                <div class="app-messaging__thread" aria-label="Messages de la conversation" data-message-thread>
+                    {% for message in messages_conversation %}
+                        {% ifchanged message.envoye_le|date:"Y-m-d" %}
+                            <div class="app-messaging__date-separator">
+                                <span>{{ message.envoye_le|date:"l d F Y" }}</span>
+                            </div>
+                        {% endifchanged %}
+                        <article class="app-messaging__bubble-row{% if message.expediteur_id == request.user.id %} app-messaging__bubble-row--mine{% endif %}">
+                            {% if message.expediteur_id != request.user.id %}
+                                <span class="app-messaging__message-avatar" aria-hidden="true">
+                                    {% if message.expediteur.photo %}
+                                        <img src="{{ message.expediteur.photo.url }}" alt="">
+                                    {% else %}
+                                        <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                            <div class="app-messaging__bubble">
+                                <strong>
+                                    {% if message.expediteur_id == request.user.id %}
+                                        Vous
+                                    {% else %}
+                                        {{ message.expediteur.get_full_name|default:message.expediteur.username }}
+                                    {% endif %}
+                                </strong>
+                                <p>{{ message.contenu|linebreaksbr }}</p>
+                                <time datetime="{{ message.envoye_le|date:'c' }}">
+                                    {{ message.envoye_le|date:"H:i" }}
+                                    {% if message.expediteur_id == request.user.id %}
+                                        <span class="app-messaging__delivery{% if message.lu %} app-messaging__delivery--read{% endif %}">
+                                            <i class="bi bi-check2{% if message.lu %}-all{% endif %}" aria-hidden="true"></i>
+                                            {% if message.lu %}Lu{% else %}Envoyé{% endif %}
+                                        </span>
+                                    {% endif %}
+                                </time>
+                            </div>
+                        </article>
+                    {% empty %}
+                        <p class="app-messaging__thread-empty">Aucun message dans cette conversation.</p>
+                    {% endfor %}
+                </div>
+
+                <form class="app-messaging__reply" method="post" novalidate data-message-form>
+                    {% csrf_token %}
+                    <div class="app-messaging__reply-heading">
+                        <span><i class="bi bi-pencil" aria-hidden="true"></i></span>
+                        <div>
+                            <label for="{{ form.contenu.id_for_label }}">{{ form.contenu.label }}</label>
+                            <small>Répondez directement à {{ conversation.interlocuteur.get_full_name|default:conversation.interlocuteur.username }}</small>
+                        </div>
+                        <span class="app-messaging__reply-private"><i class="bi bi-lock-fill" aria-hidden="true"></i> Privé</span>
+                    </div>
+                    <div class="app-messaging__reply-editor">
+                        {{ form.contenu }}
+                        <span aria-hidden="true"><i class="bi bi-chat-text"></i></span>
+                    </div>
+                    {% for error in form.contenu.errors %}
+                        <div class="invalid-feedback d-block"><i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error }}</div>
+                    {% endfor %}
+                    <div class="app-messaging__reply-actions">
+                        <div class="app-messaging__reply-help">
+                            <small id="aide-reponse"><i class="bi bi-shield-check" aria-hidden="true"></i> Visible uniquement par les deux participants.</small>
+                            <span><kbd>Ctrl</kbd> + <kbd>Entrée</kbd> pour envoyer</span>
+                            <output data-message-counter aria-live="polite">0 / 4 000</output>
+                        </div>
+                        <button class="btn btn-primary" type="submit" data-message-submit>
+                            <span>Envoyer la réponse</span>
+                            <i class="bi bi-send-fill" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script><script src="{% static 'js/messagerie.js' %}" defer></script>{% endblock %}

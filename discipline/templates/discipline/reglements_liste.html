@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Règlements d’ordre intérieur{% endblock %}
+
+{% block content %}
+<main class="app-discipline">
+    <header class="app-discipline__hero">
+        <div>
+            <span class="app-discipline__eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Cadre disciplinaire</span>
+            <h1>Règlements d’ordre intérieur</h1>
+            <p>Consultez les règles officielles qui encadrent le service et la vie du lectorat.</p>
+        </div>
+        {% if peut_gerer %}<a class="btn btn-primary" href="{% url 'creer_reglement' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nouveau règlement</a>{% endif %}
+    </header>
+
+    {% include 'discipline/_navigation.html' %}
+
+    <section class="app-discipline__stats" aria-label="Résumé des règlements">
+        <article><span class="is-blue"><i class="bi bi-broadcast" aria-hidden="true"></i></span><div><strong>{{ nombre_publies }}</strong><small>Règlement{{ nombre_publies|pluralize }} publié{{ nombre_publies|pluralize }}</small></div></article>
+        {% if peut_gerer %}<article><span class="is-amber"><i class="bi bi-pencil-square" aria-hidden="true"></i></span><div><strong>{{ nombre_brouillons }}</strong><small>Brouillon{{ nombre_brouillons|pluralize }} en préparation</small></div></article>{% endif %}
+    </section>
+
+    <section class="app-discipline__panel">
+        <form class="app-discipline__filters" method="get">
+            <div><label for="reglement-search">Rechercher</label><input id="reglement-search" class="form-control" type="search" name="q" value="{{ recherche }}" placeholder="Titre ou contenu…"></div>
+            {% if peut_gerer %}<div><label for="reglement-status">Statut</label><select id="reglement-status" class="form-select" name="statut"><option value="">Tous les statuts</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if statut_selectionne == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>{% endif %}
+            <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Filtrer</button>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table app-discipline__table align-middle mb-0">
+                <thead><tr><th>Règlement</th><th>Version</th><th>Statut</th><th>Publication</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                {% for reglement in reglements %}
+                    <tr>
+                        <td><strong>{{ reglement.titre }}</strong><small>{% if reglement.fichier %}<i class="bi bi-file-earmark-pdf"></i> PDF disponible{% else %}<i class="bi bi-card-text"></i> Texte en ligne{% endif %}</small></td>
+                        <td>v{{ reglement.version }}</td>
+                        <td><span class="app-discipline__badge app-discipline__badge--{{ reglement.statut|lower }}">{{ reglement.get_statut_display }}</span></td>
+                        <td>{% if reglement.date_publication %}{{ reglement.date_publication|date:'d/m/Y' }}{% else %}<span class="text-muted">Non publié</span>{% endif %}</td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'detail_reglement' reglement.pk %}">Consulter <i class="bi bi-arrow-right"></i></a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5"><div class="app-discipline__empty"><i class="bi bi-journal-x" aria-hidden="true"></i><strong>Aucun règlement disponible</strong><p>{% if peut_gerer %}Créez le premier règlement d’ordre intérieur.{% else %}Aucun règlement n’a encore été publié.{% endif %}</p></div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+{% endblock %}

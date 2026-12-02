@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 
-{% block title %}Modifier le rôle utilisateur{% endblock %}
+{% block title %}Modifier le rôle et la fonction{% endblock %}
 
 {% block content %}
 <main class="container py-5 app-role-edit" style="max-width: 720px;">
     <div class="app-role-edit__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <p class="app-role-edit__eyebrow"><i class="bi bi-person-gear" aria-hidden="true"></i> Gestion des accès</p>
-            <h1 class="h3 mb-1">Modifier le rôle</h1>
+            <h1 class="h3 mb-1">Modifier le rôle et la fonction</h1>
             <p class="mb-0">Compte : {{ utilisateur.username }}</p>
         </div>
         <a class="btn btn-outline-primary rounded-3" href="{% if retour_lecteurs %}{% url 'liste_lecteurs' %}{% else %}{% url 'gestion_utilisateurs' %}{% endif %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour</a>
@@ -17,16 +17,24 @@
             {% csrf_token %}
             {% if retour_lecteurs %}<input type="hidden" name="retour" value="lecteurs">{% endif %}
             {{ form.non_field_errors }}
-            <div class="app-role-edit__notice"><i class="bi bi-shield-exclamation" aria-hidden="true"></i><p>Le rôle détermine les accès de cet utilisateur. Choisissez uniquement une fonction officielle de la commission.</p></div>
-            <div class="app-role-edit__field">
-                {{ form.role.label_tag }}
-                {{ form.role }}
-                {{ form.role.errors }}
-            </div>
+            <div class="app-role-edit__notice"><i class="bi bi-shield-check" aria-hidden="true"></i><p>Le rôle principal décrit le compte. La fonction de responsabilité s’y ajoute sans modifier la fiche lecteur, le matricule ni l’historique de la personne.</p></div>
+            {% if form.peut_transferer_presidence %}
+                <div class="alert alert-primary rounded-3 mt-3" role="status"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>En choisissant « Président », l’ancien titulaire sera remplacé automatiquement. Les deux rôles principaux resteront inchangés.</div>
+            {% elif utilisateur.fonction.nom_role == "Président" %}
+                <div class="alert alert-secondary rounded-3 mt-3" role="status"><i class="bi bi-lock me-2" aria-hidden="true"></i>La fonction Président est protégée. Seul l’administrateur technique peut la transférer.</div>
+            {% endif %}
+            {% for field in form %}
+                <div class="app-role-edit__field{% if not forloop.last %} mb-3{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
         </div>
         <div class="card-footer border-0 px-4 pb-4">
             <a class="btn btn-light rounded-3" href="{% if retour_lecteurs %}{% url 'liste_lecteurs' %}{% else %}{% url 'gestion_utilisateurs' %}{% endif %}">Annuler</a>
-            <button class="btn btn-primary rounded-3" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer le rôle</button>
+            <button class="btn btn-primary rounded-3" type="submit"><i class="bi bi-check-lg me-1" aria-hidden="true"></i> Enregistrer</button>
         </div>
     </form>
 </main>

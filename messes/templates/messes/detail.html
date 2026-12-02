@@ -3,26 +3,323 @@
 {% block title %}{{ messe }}{% endblock %}
 
 {% block content %}
-<main class="container py-4 py-lg-5">
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<main class="container py-4 py-lg-5 app-mass-detail">
+    <header class="app-mass-detail__hero">
         <div>
-            <p class="text-primary fw-semibold mb-1">Gestion des messes</p>
-            <h1 class="h2 mb-1">{{ messe }}</h1>
-            <p class="text-muted mb-0">{{ messe.get_type_messe_display }} · {{ messe.date_messe|date:"l d F Y" }} · {{ messe.heure_debut|time:"H:i" }} – {{ messe.heure_fin|time:"H:i" }}</p>
+            <p class="app-mass-detail__eyebrow">
+                <i class="bi bi-cross" aria-hidden="true"></i>
+                Gestion des messes
+            </p>
+            <h1>{{ messe }}</h1>
+            <p>
+                {{ messe.get_type_messe_display }} ·
+                {{ messe.date_messe|date:"l d F Y" }} ·
+                {{ messe.heure_debut|time:"H:i" }}–{{ messe.heure_fin|time:"H:i" }}
+            </p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Liste</a>
-            {% if droits.gestion_messes %}<a class="btn btn-primary" href="{% url 'programmer_messe' messe.id %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Programmer</a>{% endif %}
+        <div class="app-mass-detail__actions">
+            <span class="app-mass-detail__status app-mass-detail__status--{{ messe.statut|lower }}">
+                {{ messe.get_statut_display }}
+            </span>
+            <a class="btn btn-outline-primary" href="{% url 'liste_messes' %}">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+                Liste
+            </a>
+            {% if droits.gestion_messes %}
+                {% if messe.statut != 'PUBLIEE' or droits.publication_messes %}
+                    <a class="btn btn-light" href="{% url 'modifier_messe' messe.id %}">
+                        <i class="bi bi-pencil me-1" aria-hidden="true"></i>
+                        Modifier
+                    </a>
+                {% endif %}
+                <a class="btn btn-primary" href="{% url 'programmer_messe' messe.id %}">
+                    <i class="bi bi-person-check me-1" aria-hidden="true"></i>
+                    Programmer
+                </a>
+            {% endif %}
+            {% if droits.validation_messes and messe.statut == 'BROUILLON' %}
+                <form method="post" action="{% url 'valider_messe' messe.id %}" data-confirm="Cette messe sera validée avec les affectations actuellement enregistrées." data-confirm-title="Valider la programmation" data-confirm-label="Valider la messe">
+                    {% csrf_token %}
+                    <button class="btn btn-warning" type="submit">
+                        <i class="bi bi-patch-check me-1" aria-hidden="true"></i>
+                        Valider
+                    </button>
+                </form>
+            {% endif %}
+            {% if droits.publication_messes and messe.statut == 'VALIDEE' %}
+                <form method="post" action="{% url 'publier_messe' messe.id %}" data-confirm="Le programme deviendra visible et les lecteurs concernés pourront être notifiés." data-confirm-title="Publier la messe" data-confirm-label="Publier maintenant">
+                    {% csrf_token %}
+                    <button class="btn btn-success" type="submit">
+                        <i class="bi bi-send-check me-1" aria-hidden="true"></i>
+                        Publier
+                    </button>
+                </form>
+            {% endif %}
         </div>
     </header>
 
-    <section class="row g-3 mb-4">
-        <div class="col-12 col-lg-8"><article class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Informations de la célébration</h2><dl class="row mb-0"><dt class="col-sm-4">Lieu</dt><dd class="col-sm-8">{{ messe.lieu|default:"Non précisé" }}</dd><dt class="col-sm-4">Lecteurs requis</dt><dd class="col-sm-8">{{ messe.nombre_lecteurs_requis }}</dd><dt class="col-sm-4">Commentaire</dt><dd class="col-sm-8 mb-0">{{ messe.description|default:"Aucun commentaire." }}</dd></dl></div></article></div>
-        <div class="col-12 col-lg-4"><article class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">État de programmation</h2><p class="display-6 mb-1">{{ affectations|length }}/{{ messe.nombre_lecteurs_requis }}</p>{% if affectations|length == messe.nombre_lecteurs_requis %}<span class="badge text-bg-success">Programmation complète</span>{% else %}<span class="badge text-bg-warning">À compléter</span>{% endif %}</div></article></div>
+    <section class="app-mass-detail__overview">
+        <article>
+            <span><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+            <div>
+                <small>Lieu</small>
+                <strong>{{ messe.lieu|default:"Non précisé" }}</strong>
+            </div>
+        </article>
+        <article>
+            <span><i class="bi bi-people" aria-hidden="true"></i></span>
+            <div>
+                <small>Programmation</small>
+                <strong>{{ affectations|length }}/{{ messe.nombre_lecteurs_requis }} lecteurs</strong>
+            </div>
+        </article>
+        <article>
+            <span><i class="bi bi-card-text" aria-hidden="true"></i></span>
+            <div>
+                <small>Commentaire</small>
+                <strong>{{ messe.description|default:"Aucun commentaire." }}</strong>
+            </div>
+        </article>
     </section>
 
-    <section class="card shadow-sm mb-4"><div class="card-header bg-white d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Lecteurs affectés</h2><span class="text-muted small">Dans l’ordre liturgique</span></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Poste</th><th>Lecteur</th><th>Niveau</th><th>Confirmation</th><th>Remplacement</th>{% if droits.gestion_messes %}<th></th>{% endif %}</tr></thead><tbody>{% for affectation in affectations %}<tr><td>{{ affectation.get_role_liturgique_display }}{% if affectation.role_liturgique == 'LECTEUR_SUPPLEMENTAIRE' %} n°{{ affectation.ordre }}{% endif %}</td><td>{{ affectation.lecteur.candidat }}</td><td>{{ affectation.lecteur.get_niveau_display }}</td><td>{% if affectation.confirme %}<span class="badge text-bg-success">Confirmé</span>{% else %}<span class="badge text-bg-warning">En attente</span>{% endif %}</td><td>{% if affectation.remplacement %}{% if affectation.remplacement.statut == 'EN_ATTENTE' %}<span class="badge text-bg-warning">À traiter</span>{% else %}<span class="badge text-bg-success">Effectué</span>{% endif %}{% else %}—{% endif %}</td>{% if droits.gestion_messes %}<td><a class="btn btn-sm btn-outline-primary" href="{% url 'modifier_affectation' affectation.id %}">Modifier</a></td>{% endif %}</tr>{% empty %}<tr><td colspan="{% if droits.gestion_messes %}6{% else %}5{% endif %}" class="text-center py-4 text-muted">Aucun lecteur n’est encore programmé.</td></tr>{% endfor %}</tbody></table></div></section>
+    {% if celebration %}
+        <section class="app-mass-liturgy">
+            <header class="app-mass-liturgy__header">
+                <div class="app-mass-liturgy__title">
+                    <span aria-hidden="true"><i class="bi bi-book"></i></span>
+                    <div>
+                        <p>Liturgie du jour</p>
+                        <h2>{{ celebration.nom }}</h2>
+                        <small>
+                            {{ celebration.get_rang_liturgique_display }} ·
+                            {{ celebration.temps_liturgique.get_nom_display }}
+                        </small>
+                    </div>
+                </div>
+                <span class="app-mass-liturgy__color app-mass-liturgy__color--{{ celebration.couleur_liturgique|lower }}">
+                    <i class="bi bi-circle-fill" aria-hidden="true"></i>
+                    {{ celebration.get_couleur_liturgique_display }}
+                </span>
+            </header>
 
-    <section class="card shadow-sm"><div class="card-header bg-white"><h2 class="h5 mb-0">Historique de cette messe</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Action</th><th>Avant</th><th>Après</th><th>Par</th></tr></thead><tbody>{% for entree in historique %}<tr><td>{{ entree.date_modification|date:"d/m/Y H:i" }}</td><td>{{ entree.get_action_display }}</td><td>{{ entree.lecteur_initial.candidat|default:"—" }}</td><td>{{ entree.lecteur_final.candidat|default:"—" }}</td><td>{{ entree.modifie_par|default:"Système" }}</td></tr>{% empty %}<tr><td colspan="5" class="text-center py-4 text-muted">Aucune action enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
+            <dl class="app-mass-liturgy__metadata">
+                <div>
+                    <dt>Temps liturgique</dt>
+                    <dd>{{ celebration.temps_liturgique.get_nom_display }}</dd>
+                </div>
+                <div>
+                    <dt>Cycle</dt>
+                    <dd>{{ celebration.get_cycle_display }}</dd>
+                </div>
+                <div>
+                    <dt>Type</dt>
+                    <dd>{{ celebration.get_type_celebration_display }}</dd>
+                </div>
+                <div>
+                    <dt>Chargement</dt>
+                    <dd>
+                        {% if messe.lectures_chargees_automatiquement %}
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            Automatique
+                        {% else %}
+                            Non associé
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+
+            <div class="app-mass-liturgy__readings">
+                {% for lecture in lectures %}
+                    <article class="app-mass-liturgy__reading">
+                        <header>
+                            <span>{{ lecture.ordre|stringformat:"02d" }}</span>
+                            <div>
+                                <p>{{ lecture.get_type_lecture_display }}</p>
+                                <h3>{{ lecture.reference_biblique }}</h3>
+                            </div>
+                        </header>
+                        <p class="app-mass-liturgy__book">
+                            <i class="bi bi-bookmark" aria-hidden="true"></i>
+                            {{ lecture.livre_biblique }}
+                        </p>
+                        {% if lecture.texte_lecture %}
+                            <details>
+                                <summary>Lire le texte complet</summary>
+                                <div>{{ lecture.texte_lecture|linebreaks }}</div>
+                            </details>
+                        {% else %}
+                            <p class="app-mass-liturgy__text-missing">
+                                Le texte intégral n’est pas inclus dans la source importée.
+                            </p>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <div class="app-mass-liturgy__empty">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        Cette célébration ne contient encore aucune lecture importée.
+                    </div>
+                {% endfor %}
+            </div>
+
+            <footer class="app-mass-liturgy__source">
+                <i class="bi bi-shield-check" aria-hidden="true"></i>
+                <span>
+                    Source :
+                    {% if celebration.calendrier.reference_source %}
+                        <a
+                            href="{{ celebration.calendrier.reference_source }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {{ celebration.calendrier.source_donnees|default:"Consulter la référence" }}
+                        </a>
+                    {% else %}
+                        {{ celebration.calendrier.source_donnees|default:"Non renseignée" }}
+                    {% endif %}
+                </span>
+            </footer>
+        </section>
+    {% else %}
+        <section class="app-mass-liturgy app-mass-liturgy--empty">
+            <i class="bi bi-calendar2-x" aria-hidden="true"></i>
+            <div>
+                <h2>Informations liturgiques non disponibles</h2>
+                <p>
+                    Aucun calendrier fiable n’a encore été importé pour le
+                    {{ messe.date_messe|date:"d/m/Y" }}. La messe reste enregistrée
+                    et sera associée automatiquement après l’importation.
+                </p>
+            </div>
+        </section>
+    {% endif %}
+
+    <section class="card shadow-sm mb-4 app-mass-detail__table-card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Lecteurs affectés</h2>
+            <span class="text-muted small">Dans l’ordre liturgique</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Poste</th>
+                        <th>Lecture précise</th>
+                        <th>Lecteur</th>
+                        <th>Niveau</th>
+                        <th>Confirmation</th>
+                        <th>Remplacement</th>
+                        {% if droits.gestion_messes %}<th></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for affectation in affectations %}
+                        <tr>
+                            <td>
+                                {{ affectation.get_role_liturgique_display }}
+                                {% if affectation.role_liturgique == 'LECTEUR_SUPPLEMENTAIRE' %}
+                                    n°{{ affectation.ordre }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if affectation.lecture_liturgique %}
+                                    <strong>{{ affectation.lecture_liturgique.reference_biblique }}</strong>
+                                    <small class="d-block text-muted">
+                                        {{ affectation.lecture_liturgique.get_type_lecture_display }}
+                                    </small>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ affectation.lecteur.candidat }}</td>
+                            <td>{{ affectation.lecteur.get_niveau_display }}</td>
+                            <td>
+                                {% if affectation.confirme %}
+                                    <span class="badge text-bg-success">Confirmé</span>
+                                {% else %}
+                                    <span class="badge text-bg-warning">En attente</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if affectation.remplacement %}
+                                    {% if affectation.remplacement.statut == 'EN_ATTENTE' %}
+                                        <span class="badge text-bg-warning">À traiter</span>
+                                    {% else %}
+                                        <span class="badge text-bg-success">Effectué</span>
+                                    {% endif %}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            {% if droits.gestion_messes %}
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                    <a
+                                        class="btn btn-sm btn-outline-primary"
+                                        href="{% url 'modifier_affectation' affectation.id %}"
+                                    >
+                                        <i class="bi bi-pencil me-1" aria-hidden="true"></i>
+                                        Modifier
+                                    </a>
+                                    <a
+                                        class="btn btn-sm btn-outline-danger"
+                                        href="{% url 'supprimer_affectation' affectation.id %}?retour=detail"
+                                    >
+                                        <i class="bi bi-person-dash me-1" aria-hidden="true"></i>
+                                        Retirer du programme
+                                    </a>
+                                    </div>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td
+                                colspan="{% if droits.gestion_messes %}7{% else %}6{% endif %}"
+                                class="text-center py-4 text-muted"
+                            >
+                                Aucun lecteur n’est encore programmé.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card shadow-sm app-mass-detail__table-card">
+        <div class="card-header bg-white">
+            <h2 class="h5 mb-0">Historique de cette messe</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Action</th>
+                        <th>Avant</th>
+                        <th>Après</th>
+                        <th>Par</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entree in historique %}
+                        <tr>
+                            <td>{{ entree.date_modification|date:"d/m/Y H:i" }}</td>
+                            <td>{{ entree.get_action_display }}</td>
+                            <td>{{ entree.lecteur_initial.candidat|default:"—" }}</td>
+                            <td>{{ entree.lecteur_final.candidat|default:"—" }}</td>
+                            <td>{{ entree.modifie_par|default:"Système" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                Aucune action enregistrée.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
 {% endblock %}

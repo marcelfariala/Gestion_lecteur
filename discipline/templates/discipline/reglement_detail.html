@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ reglement.titre }}{% endblock %}
+
+{% block content %}
+<main class="app-discipline">
+    <header class="app-discipline__hero app-discipline__hero--compact">
+        <div><span class="app-discipline__eyebrow"><i class="bi bi-journal-check"></i> Version {{ reglement.version }}</span><h1>{{ reglement.titre }}</h1><p>Créé par {% if reglement.cree_par %}{{ reglement.cree_par.get_full_name|default:reglement.cree_par.username }}{% else %}Compte supprimé{% endif %} · {{ reglement.created_at|date:'d/m/Y' }}</p></div>
+        <span class="app-discipline__hero-status app-discipline__badge--{{ reglement.statut|lower }}">{{ reglement.get_statut_display }}</span>
+    </header>
+    {% include 'discipline/_navigation.html' %}
+
+    <div class="app-discipline__detail-grid">
+        <article class="app-discipline__document">
+            <header><div><span>Règlement officiel</span><h2>{{ reglement.titre }}</h2></div><b>v{{ reglement.version }}</b></header>
+            {% if reglement.contenu %}<div class="app-discipline__document-content">{{ reglement.contenu|linebreaks }}</div>{% else %}<div class="app-discipline__empty app-discipline__empty--small"><i class="bi bi-file-earmark-pdf"></i><p>Le contenu complet est disponible dans le document PDF.</p></div>{% endif %}
+        </article>
+        <aside class="app-discipline__side">
+            <section><h2>Informations</h2><dl><div><dt>Statut</dt><dd>{{ reglement.get_statut_display }}</dd></div><div><dt>Version</dt><dd>{{ reglement.version }}</dd></div><div><dt>Publication</dt><dd>{{ reglement.date_publication|date:'d/m/Y à H:i'|default:'—' }}</dd></div><div><dt>Publié par</dt><dd>{% if reglement.publie_par %}{{ reglement.publie_par.get_full_name|default:reglement.publie_par.username }}{% else %}—{% endif %}</dd></div></dl></section>
+            {% if reglement.fichier %}<a class="btn btn-primary w-100" href="{{ reglement.fichier.url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Ouvrir le PDF</a>{% endif %}
+            {% if peut_gerer %}
+                <section><h2>Gestion</h2><div class="d-grid gap-2">
+                    {% if reglement.statut == 'BROUILLON' %}<a class="btn btn-outline-primary" href="{% url 'modifier_reglement' reglement.pk %}"><i class="bi bi-pencil"></i> Modifier</a><form method="post" action="{% url 'publier_reglement' reglement.pk %}" data-confirm="Le règlement deviendra visible pour les lecteurs et servira de référence disciplinaire." data-confirm-title="Publier le règlement" data-confirm-label="Publier maintenant">{% csrf_token %}<button class="btn btn-primary w-100" type="submit"><i class="bi bi-broadcast"></i> Publier</button></form>{% endif %}
+                    {% if reglement.statut != 'ARCHIVE' %}<form method="post" action="{% url 'archiver_reglement' reglement.pk %}" data-confirm="Le règlement ne sera plus actif, mais restera conservé dans les archives." data-confirm-title="Archiver le règlement" data-confirm-label="Archiver">{% csrf_token %}<button class="btn btn-outline-secondary w-100" type="submit"><i class="bi bi-archive"></i> Archiver</button></form>{% endif %}
+                </div></section>
+            {% endif %}
+        </aside>
+    </div>
+</main>
+{% endblock %}

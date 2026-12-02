@@ -7,7 +7,7 @@
     <div class="app-dashboard__main" style="margin-left: 0;">
         <header class="app-dashboard__topbar">
             <p class="app-dashboard__page-title"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Utilisateurs et rôles</p>
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
         </header>
 
         <main class="app-dashboard__content">
@@ -16,7 +16,7 @@
                     <div>
                         <p class="app-users__eyebrow"><i class="bi bi-shield-check" aria-hidden="true"></i> Administration sécurisée</p>
                         <h1>Gestion des utilisateurs</h1>
-                        <p class="app-formations__breadcrumb">Comptes autorisés à accéder à l’application et rôle attribué.</p>
+                        <p class="app-formations__breadcrumb">Comptes, rôles principaux et fonctions de responsabilité attribuées.</p>
                     </div>
                     <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary rounded-3" href="{% url 'liste_inscriptions_lecteurs' %}"><i class="bi bi-person-check me-1" aria-hidden="true"></i> Inscriptions lecteur{% if inscriptions_lecteurs_en_attente %} <span class="badge text-bg-danger ms-1">{{ inscriptions_lecteurs_en_attente }}</span>{% endif %}</a><a class="btn btn-primary rounded-3" href="{% url 'ajouter_utilisateur' %}"><i class="bi bi-person-plus me-1" aria-hidden="true"></i> Créer un compte</a></div>
                 </header>
@@ -36,7 +36,7 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table app-formations__table app-users__table">
-                            <thead><tr><th>Utilisateur</th><th>Nom complet</th><th>E-mail</th><th>Rôle</th><th>Accès</th><th>Actions</th></tr></thead>
+                            <thead><tr><th>Utilisateur</th><th>Nom complet</th><th>E-mail</th><th>Rôle principal</th><th>Fonction</th><th>Accès</th><th>Actions</th></tr></thead>
                             <tbody>
                                 {% for utilisateur in utilisateurs %}
                                     <tr>
@@ -44,11 +44,12 @@
                                         <td class="app-users__full-name">{{ utilisateur.get_full_name|default:"—" }}</td>
                                         <td class="app-users__email">{{ utilisateur.email|default:"—" }}</td>
                                         <td><span class="app-users__role">{{ utilisateur.role|default:"Aucun rôle attribué" }}</span></td>
+                                        <td>{% if utilisateur.fonction %}<span class="app-users__role">{{ utilisateur.fonction }}</span>{% else %}<span class="text-muted">Aucune</span>{% endif %}</td>
                                         <td>{% if utilisateur.is_active %}<span class="app-formations__status app-lecteurs__statut--actif">Actif</span>{% else %}<span class="app-formations__status app-lecteurs__statut--retire">Désactivé</span>{% endif %}</td>
-                                        <td class="text-nowrap app-users__actions"><a class="btn btn-sm btn-outline-primary rounded-3" href="{% url 'completer_utilisateur' utilisateur.id %}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Compléter</a><a class="btn btn-sm btn-outline-secondary rounded-3 ms-1" href="{% url 'modifier_role_utilisateur' utilisateur.id %}"><i class="bi bi-person-gear me-1" aria-hidden="true"></i> Rôle</a></td>
+                                        <td class="text-nowrap app-users__actions"><a class="btn btn-sm btn-outline-primary rounded-3" href="{% url 'completer_utilisateur' utilisateur.id %}"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Compléter</a><a class="btn btn-sm btn-outline-secondary rounded-3 ms-1" href="{% url 'modifier_role_utilisateur' utilisateur.id %}"><i class="bi bi-person-gear me-1" aria-hidden="true"></i> Rôle et fonction</a></td>
                                     </tr>
                                 {% empty %}
-                                    <tr><td colspan="6" class="text-center py-4">Aucun compte utilisateur n’est enregistré.</td></tr>
+                                    <tr><td colspan="7" class="text-center py-4">Aucun compte utilisateur n’est enregistré.</td></tr>
                                 {% endfor %}
                             </tbody>
                         </table>
@@ -57,7 +58,7 @@
 
                 <section class="app-users__roles" aria-label="Rôles disponibles">
                     <header class="app-users__panel-heading">
-                        <div><h2>Rôles disponibles</h2><p>Les rôles sont prédéfinis et attribués lors de la création d’un compte.</p></div>
+                        <div><h2>Rôles disponibles</h2><p>Une fonction de responsabilité peut s’ajouter au rôle principal sans le remplacer.</p></div>
                     </header>
                     <div class="app-users__roles-grid">
                         {% for role in roles %}

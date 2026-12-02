@@ -1,17 +1,20 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Notifications{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
 
 {% block content %}
 <div class="app-dashboard">
     <div class="app-dashboard__main" style="margin-left: 0;">
         <header class="app-dashboard__topbar">
             <p class="app-dashboard__page-title"><i class="bi bi-bell me-2" aria-hidden="true"></i>Notifications</p>
-            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+            <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
         </header>
 
         <main class="app-dashboard__content">
-            <section class="app-formations app-notifications">
+            <section class="app-formations app-notifications" data-live-search data-live-search-items=".app-notifications__item">
                 <header class="app-formations__heading">
                     <div>
                         <p class="app-notifications__eyebrow"><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Centre d’information</p>
@@ -20,6 +23,14 @@
                     </div>
                     <span class="app-notifications__count"><i class="bi bi-bell me-1" aria-hidden="true"></i>{{ notifications|length }} notification{{ notifications|length|pluralize }}</span>
                 </header>
+
+                {% if notifications %}
+                <div class="app-engagement-search app-notifications__search">
+                    <div class="app-engagement-search__field"><i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden" for="recherche-notification">Rechercher une notification</label><input id="recherche-notification" type="search" placeholder="Rechercher dans vos notifications…" autocomplete="off" data-live-search-input><button class="app-engagement-search__clear" type="button" aria-label="Effacer la recherche" data-live-search-clear hidden><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+                    <p class="app-engagement-search__status" aria-live="polite" data-live-search-status></p>
+                </div>
+                <div class="app-engagement-search-empty" data-live-search-empty hidden><i class="bi bi-bell-slash" aria-hidden="true"></i><strong>Aucune notification trouvée</strong><p>Essayez avec un autre mot.</p></div>
+                {% endif %}
 
                 <section class="app-notifications__panel" aria-label="Liste des notifications">
                     {% for notification in notifications %}
@@ -49,3 +60,5 @@
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/engagement-ui.js' %}?v=20260807-1" defer></script>{% endblock %}

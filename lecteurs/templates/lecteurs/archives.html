@@ -1,27 +1,318 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Archives de {{ lecteur.candidat }}{% endblock %}
+{% block title %}Profil de {{ lecteur.candidat }}{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/engagement-ui.css' %}?v=20260807-1">{% endblock %}
 
 {% block content %}
-<main class="container py-5 app-reader-archives">
-    <header class="app-reader-archives__hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div class="d-flex align-items-center gap-3">
-            {% if lecteur.candidat.photo %}<img class="app-reader-archives__photo" src="{{ lecteur.candidat.photo.url }}" alt="Photo de {{ lecteur.candidat }}">{% else %}<img class="app-reader-archives__photo" src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">{% endif %}
-            <div><p class="app-reader-archives__eyebrow"><i class="bi bi-journal-bookmark" aria-hidden="true"></i> Parcours du lecteur</p><h1 class="h3 mb-1">Archives de {{ lecteur.candidat }}</h1><p class="mb-0">N° {{ lecteur.numero_lecteur }} · {{ anciennete_annees }} an{{ anciennete_annees|pluralize }} d’ancienneté</p></div>
+<div class="app-dashboard app-reader-profile" data-dashboard-shell>
+    <aside id="navigation-principale" class="app-dashboard__sidebar app-reader-profile__sidebar" aria-label="Navigation principale">
+        <a class="app-reader-profile__brand" href="{% url 'dashboard' %}">
+            <span class="app-reader-profile__brand-symbol"><img class="app-official-logo" src="{% static 'images/logo-cathedrale.jpeg' %}" alt="Logo de la Cathédrale Notre-Dame du Congo"></span>
+            <span>
+                <strong>Gestion des<br>lecteurs</strong>
+                <small>Cathédrale Notre-Dame<br>du Congo</small>
+            </span>
+        </a>
+
+        <nav class="app-dashboard__nav app-reader-profile__navigation" aria-label="Menu principal">
+            <p>Navigation</p>
+            <a href="{% url 'dashboard' %}"><i class="bi bi-house-door" aria-hidden="true"></i><span>Accueil</span></a>
+            <a class="is-active" href="{% url 'liste_lecteurs' %}"><i class="bi bi-people" aria-hidden="true"></i><span>Gestion des lecteurs</span></a>
+            {% if droits.candidats %}<a href="{% url 'liste_candidats' %}"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Candidats</span></a>{% endif %}
+            {% if droits.formations %}<a href="{% url 'liste_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i><span>Formations</span></a>{% endif %}
+            <a href="{% url 'liste_messes' %}"><i class="bi bi-book" aria-hidden="true"></i><span>Programmes de messe</span></a>
+            {% if droits.reunions %}<a href="{% url 'feuilles_presences' %}"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Présences &amp; réunions</span></a>{% endif %}
+            {% if droits.consultation_cotisations %}<a href="{% url 'liste_cotisations' %}"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Cotisations</span></a>{% endif %}
+            {% if droits.statistiques %}<a href="{% url 'statistiques' %}"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Rapports &amp; statistiques</span></a>{% endif %}
+            {% if peut_utiliser_messagerie %}<a href="{% url 'liste_conversations' %}"><i class="bi bi-envelope" aria-hidden="true"></i><span>Messages</span>{% if messages_non_lus %}<b>{{ messages_non_lus }}</b>{% endif %}</a>{% endif %}
+            <a href="{% url 'mon_profil' %}"><i class="bi bi-gear" aria-hidden="true"></i><span>Paramètres</span></a>
+        </nav>
+
+        <div class="app-reader-profile__session">
+            {% if request.user.photo %}
+                <img src="{{ request.user.photo.url }}" alt="Photo de {{ request.user.get_full_name|default:request.user.username }}">
+            {% else %}
+                <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+            {% endif %}
+            <span>
+                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                <small>{{ request.user.nom_fonction_active|default:"Administration" }}</small>
+                <em><i class="bi bi-circle-fill" aria-hidden="true"></i> En ligne</em>
+            </span>
+            <a href="{% url 'mon_profil' %}" aria-label="Ouvrir mon profil"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
         </div>
-        <a class="btn btn-outline-primary" href="{% url 'liste_lecteurs' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Retour aux lecteurs</a>
-    </header>
 
-    <section class="row g-3 mb-4" aria-label="Indicateurs du lecteur">
-        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--masses"><span aria-hidden="true"><i class="bi bi-cross"></i></span><div><small>Messes prestées</small><strong>{{ total_messes }}</strong></div></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--present"><span aria-hidden="true"><i class="bi bi-check2-circle"></i></span><div><small>Présences</small><strong>{{ total_presents }}</strong></div></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--absent"><span aria-hidden="true"><i class="bi bi-x-circle"></i></span><div><small>Absences</small><strong>{{ total_absents }}</strong></div></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="app-reader-archives__metric app-reader-archives__metric--excused"><span aria-hidden="true"><i class="bi bi-chat-square-text"></i></span><div><small>Excusés</small><strong>{{ total_excuses }}</strong></div></article></div>
-    </section>
+        <footer class="app-reader-profile__sidebar-footer">
+            <span>© {% now "Y" %} Cathédrale Notre-Dame du Congo</span>
+            <small>Tous droits réservés.</small>
+        </footer>
+    </aside>
+    <button class="app-dashboard__backdrop" type="button" aria-label="Fermer le menu" data-dashboard-menu-close></button>
 
-    <section class="card mb-4 app-reader-archives__panel"><header class="card-header"><span aria-hidden="true"><i class="bi bi-clipboard-data"></i></span><div><h2>Notes et évaluations</h2><p>Résultats issus des évaluations enregistrées.</p></div></header><div class="table-responsive"><table class="table mb-0 app-reader-archives__table"><thead><tr><th>Date</th><th>Formation</th><th>Moyenne</th><th>Décision</th></tr></thead><tbody>{% for evaluation in evaluations %}<tr><td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td><td class="app-reader-archives__subject">{{ evaluation.formation.theme }}</td><td><span class="app-reader-archives__score">{{ evaluation.moyenne|floatformat:2 }}</span></td><td>{{ evaluation.get_decision_display }}</td></tr>{% empty %}<tr><td colspan="4" class="app-reader-archives__empty">Aucune évaluation enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
-    <section class="card mb-4 app-reader-archives__panel"><header class="card-header"><span aria-hidden="true"><i class="bi bi-cross"></i></span><div><h2>Messes prestées</h2><p>Historique des affectations liturgiques du lecteur.</p></div></header><div class="table-responsive"><table class="table mb-0 app-reader-archives__table"><thead><tr><th>Messe</th><th>Date</th><th>Rôle</th><th>Confirmation</th></tr></thead><tbody>{% for affectation in affectations %}<tr><td class="app-reader-archives__subject">{{ affectation.messe.nom }}</td><td>{{ affectation.messe.date_messe|date:"d/m/Y" }}</td><td>{{ affectation.get_role_liturgique_display }}</td><td>{% if affectation.confirme %}<span class="app-reader-archives__status app-reader-archives__status--confirmed">Confirmé</span>{% else %}<span class="app-reader-archives__status app-reader-archives__status--pending">En attente</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="app-reader-archives__empty">Aucune messe enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
-    <section class="card app-reader-archives__panel"><header class="card-header"><span aria-hidden="true"><i class="bi bi-calendar-check"></i></span><div><h2>Historique des présences</h2><p>Participation aux réunions enregistrées.</p></div></header><div class="table-responsive"><table class="table mb-0 app-reader-archives__table"><thead><tr><th>Réunion</th><th>Date</th><th>Statut</th><th>Arrivée</th></tr></thead><tbody>{% for presence in presences %}<tr><td class="app-reader-archives__subject">{{ presence.reunion.titre }}</td><td>{{ presence.reunion.date_reunion|date:"d/m/Y" }}</td><td>{{ presence.get_statut_presence_display }}</td><td>{{ presence.heure_arrivee|time:"H:i"|default:"—" }}</td></tr>{% empty %}<tr><td colspan="4" class="app-reader-archives__empty">Aucune présence enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>
-</main>
+    <div class="app-dashboard__main">
+        <header class="app-reader-profile__topbar">
+            <button class="app-dashboard__menu-button" type="button" aria-label="Ouvrir le menu" aria-controls="navigation-principale" aria-expanded="false" data-dashboard-menu-toggle>
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <form class="app-reader-profile__search" method="get" action="{% url 'liste_lecteurs' %}" role="search">
+                <label class="visually-hidden" for="recherche-lecteur">Rechercher un lecteur</label>
+                <input id="recherche-lecteur" name="q" type="search" placeholder="Rechercher un lecteur..." autocomplete="off">
+                <button type="submit" aria-label="Rechercher"><i class="bi bi-search" aria-hidden="true"></i></button>
+            </form>
+            <a class="app-reader-profile__notification" href="{% url 'liste_notifications' %}" aria-label="Notifications">
+                <i class="bi bi-bell" aria-hidden="true"></i>
+                {% if notifications_non_lues %}<b>{{ notifications_non_lues }}</b>{% endif %}
+            </a>
+            <a class="app-reader-profile__account" href="{% url 'mon_profil' %}">
+                {% if request.user.photo %}
+                    <img src="{{ request.user.photo.url }}" alt="">
+                {% else %}
+                    <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="">
+                {% endif %}
+                <span><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><small>{{ request.user.nom_fonction_active|default:"Administration" }}</small></span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </a>
+        </header>
+
+        <main class="app-reader-profile__main">
+            <header class="app-reader-profile__page-heading">
+                <a href="{% url 'liste_lecteurs' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Retour à la liste des lecteurs</a>
+                <h1>Profil du lecteur</h1>
+                <p>Consultez toutes les informations détaillées du lecteur.</p>
+            </header>
+
+            <section class="app-reader-profile__summary" aria-label="Résumé du lecteur">
+                <div class="app-reader-profile__photo">
+                    {% if lecteur.candidat.photo %}
+                        <img src="{{ lecteur.candidat.photo.url }}" alt="Photo de {{ lecteur.candidat }}">
+                    {% else %}
+                        <img src="{% static 'images/photo-profil-defaut.svg' %}" alt="Photo de profil par défaut">
+                    {% endif %}
+                    <i class="bi bi-circle-fill" title="Lecteur actif" aria-label="Lecteur actif"></i>
+                </div>
+
+                <div class="app-reader-profile__identity">
+                    <div class="app-reader-profile__name-line">
+                        <div>
+                            <p>Profil institutionnel</p>
+                            <h2>{{ lecteur.candidat }}</h2>
+                            <span class="app-reader-profile__active-badge">{{ lecteur.get_statut_display }}</span>
+                        </div>
+                    </div>
+                    <dl class="app-reader-profile__quick-info">
+                        <div><dt><i class="bi bi-person-vcard" aria-hidden="true"></i> Code lecteur</dt><dd>{{ lecteur.numero_lecteur }}</dd></div>
+                        <div><dt><i class="bi bi-calendar3" aria-hidden="true"></i> Date d’intégration</dt><dd>{{ lecteur.date_integration|date:"d/m/Y" }}</dd></div>
+                        <div><dt><i class="bi bi-geo-alt" aria-hidden="true"></i> Lieu de naissance</dt><dd>{{ lecteur.candidat.lieu_naissance|default:"—" }}</dd></div>
+                        <div><dt><i class="bi bi-person" aria-hidden="true"></i> Âge</dt><dd>{% if age is not None %}{{ age }} ans{% else %}—{% endif %}</dd></div>
+                        <div><dt><i class="bi bi-telephone" aria-hidden="true"></i> Téléphone</dt><dd>{% if lecteur.candidat.telephone %}<a href="tel:{{ lecteur.candidat.telephone }}">{{ lecteur.candidat.telephone }}</a>{% else %}—{% endif %}</dd></div>
+                        <div><dt><i class="bi bi-gender-ambiguous" aria-hidden="true"></i> Sexe</dt><dd>{{ lecteur.candidat.get_sexe_display }}</dd></div>
+                        <div><dt><i class="bi bi-envelope" aria-hidden="true"></i> Email</dt><dd>{% if lecteur.candidat.email %}<a href="mailto:{{ lecteur.candidat.email }}">{{ lecteur.candidat.email }}</a>{% else %}—{% endif %}</dd></div>
+                        <div><dt><i class="bi bi-briefcase" aria-hidden="true"></i> Profession</dt><dd>{{ lecteur.candidat.profession|default:"—" }}</dd></div>
+                    </dl>
+                </div>
+
+                <div class="app-reader-profile__role-column">
+                    {% if droits.lecteurs %}
+                        <a class="app-reader-profile__edit" href="{% url 'modifier_lecteur' lecteur.pk %}" title="Modifier la fiche"><i class="bi bi-pencil" aria-hidden="true"></i> Modifier les informations</a>
+                    {% endif %}
+                    <article class="app-reader-profile__role-card">
+                        <h3>Rôle dans le groupe</h3>
+                        <dl>
+                            <div><dt><i class="bi bi-shuffle" aria-hidden="true"></i> Fonction</dt><dd>Lecteur</dd></div>
+                            <div><dt><i class="bi bi-diagram-3" aria-hidden="true"></i> Niveau</dt><dd>{{ lecteur.get_niveau_display }}</dd></div>
+                            <div><dt><i class="bi bi-person-badge" aria-hidden="true"></i> Compte</dt><dd>{% if lecteur.utilisateur %}{{ lecteur.utilisateur.role|default:"Lecteur" }}{% else %}Non associé{% endif %}</dd></div>
+                            <div><dt><i class="bi bi-shield-check" aria-hidden="true"></i> Statut</dt><dd><span>{{ lecteur.get_statut_display }}</span></dd></div>
+                        </dl>
+                    </article>
+                </div>
+            </section>
+
+            <nav class="app-reader-profile__tabs" role="tablist" aria-label="Sections du profil">
+                <button class="active" id="onglet-informations" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-informations" aria-controls="profil-informations" aria-selected="true"><i class="bi bi-person" aria-hidden="true"></i> Informations générales</button>
+                <button id="onglet-messes" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-messes" aria-controls="profil-messes" aria-selected="false"><i class="bi bi-calendar3" aria-hidden="true"></i> Historique des messes</button>
+                <button id="onglet-cotisations" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-cotisations" aria-controls="profil-cotisations" aria-selected="false"><i class="bi bi-cash-coin" aria-hidden="true"></i> Historique des cotisations</button>
+                <button id="onglet-formations" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-formations" aria-controls="profil-formations" aria-selected="false"><i class="bi bi-mortarboard" aria-hidden="true"></i> Formations suivies</button>
+                <button id="onglet-documents" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-documents" aria-controls="profil-documents" aria-selected="false"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Documents</button>
+                {% if peut_consulter_discipline %}<button id="onglet-discipline" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-discipline" aria-controls="profil-discipline" aria-selected="false"><i class="bi bi-shield-exclamation" aria-hidden="true"></i> Discipline{% if sanctions_actives %} <span>{{ sanctions_actives }}</span>{% endif %}</button>{% endif %}
+                <button id="onglet-notes" type="button" role="tab" data-bs-toggle="pill" data-bs-target="#profil-notes" aria-controls="profil-notes" aria-selected="false"><i class="bi bi-journal-text" aria-hidden="true"></i> Notes &amp; remarques</button>
+            </nav>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="profil-informations" role="tabpanel" aria-labelledby="onglet-informations" tabindex="0">
+                    <div class="app-reader-profile__overview-grid">
+                        <article class="app-reader-profile__panel app-reader-profile__personal">
+                            <h2>Informations personnelles</h2>
+                            <dl class="app-reader-profile__details">
+                                <div><dt>Nom complet</dt><dd>{{ lecteur.candidat }}</dd></div>
+                                <div><dt>Numéro de baptême</dt><dd>{{ lecteur.candidat.numero_bapteme|default:"—" }}</dd></div>
+                                <div><dt>Date de naissance</dt><dd>{{ lecteur.candidat.date_naissance|date:"d F Y" }}</dd></div>
+                                <div><dt>Profession</dt><dd>{{ lecteur.candidat.profession|default:"—" }}</dd></div>
+                                <div><dt>Lieu de naissance</dt><dd>{{ lecteur.candidat.lieu_naissance|default:"—" }}</dd></div>
+                                <div><dt>Téléphone</dt><dd>{{ lecteur.candidat.telephone|default:"—" }}</dd></div>
+                                <div><dt>Adresse</dt><dd>{{ lecteur.candidat.adresse|default:"—" }}</dd></div>
+                                <div><dt>Commune</dt><dd>{{ lecteur.candidat.commune|default:"—" }}</dd></div>
+                                <div><dt>Email</dt><dd>{{ lecteur.candidat.email|default:"—" }}</dd></div>
+                            </dl>
+                        </article>
+
+                        <article class="app-reader-profile__panel">
+                            <h2>Statistiques du lecteur</h2>
+                            <div class="app-reader-profile__statistics">
+                                <div class="is-blue"><i class="bi bi-calendar3" aria-hidden="true"></i><span><strong>{{ total_messes }}</strong><small>Messes programmées</small></span></div>
+                                <div class="is-green"><i class="bi bi-check-circle" aria-hidden="true"></i><span><strong>{% if taux_presence is not None %}{{ taux_presence }}%{% else %}—{% endif %}</strong><small>Taux de présence</small></span></div>
+                                <div class="is-purple"><i class="bi bi-clock" aria-hidden="true"></i><span><strong>{{ anciennete_annees }} an{{ anciennete_annees|pluralize }}</strong><small>Ancienneté dans le groupe</small></span></div>
+                                <div class="is-orange"><i class="bi bi-star" aria-hidden="true"></i><span><strong>{% if moyenne_evaluations is not None %}{{ moyenne_evaluations }}/10{% else %}—{% endif %}</strong><small>Moyenne des évaluations</small></span></div>
+                            </div>
+                        </article>
+
+                        <article class="app-reader-profile__panel app-reader-profile__table-panel">
+                            <header><h2>Historique des messes</h2><button type="button" data-bs-toggle="pill" data-bs-target="#profil-messes">Voir tout <i class="bi bi-arrow-right"></i></button></header>
+                            <div class="table-responsive">
+                                <table>
+                                    <thead><tr><th>Date</th><th>Messe</th><th>Rôle</th><th>Statut</th></tr></thead>
+                                    <tbody>
+                                    {% for affectation in affectations|slice:":5" %}
+                                        <tr><td>{{ affectation.messe.date_messe|date:"d/m/Y" }}</td><td>{{ affectation.messe.nom }}</td><td>{{ affectation.get_role_liturgique_display }}</td><td><span class="{% if affectation.confirme %}is-success{% else %}is-warning{% endif %}">{% if affectation.confirme %}Confirmé{% else %}En attente{% endif %}</span></td></tr>
+                                    {% empty %}
+                                        <tr><td colspan="4" class="app-reader-profile__empty">Aucune messe enregistrée.</td></tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </article>
+
+                        <article class="app-reader-profile__panel app-reader-profile__integration">
+                            <h2>Informations d’intégration</h2>
+                            <dl>
+                                <div><dt>Date d’admission</dt><dd>{{ lecteur.date_admission|date:"d/m/Y" }}</dd></div>
+                                <div><dt>Date d’intégration</dt><dd>{{ lecteur.date_integration|date:"d/m/Y" }}</dd></div>
+                                <div><dt>Matricule attribué</dt><dd>{{ lecteur.numero_lecteur }}</dd></div>
+                                <div><dt>Commentaire</dt><dd>{{ lecteur.remarque|default:"Aucune remarque administrative." }}</dd></div>
+                            </dl>
+                            <i class="bi bi-building" aria-hidden="true"></i>
+                        </article>
+
+                        <article class="app-reader-profile__panel app-reader-profile__compact-list">
+                            <header><h2>Dernières formations suivies</h2><button type="button" data-bs-toggle="pill" data-bs-target="#profil-formations">Voir tout <i class="bi bi-arrow-right"></i></button></header>
+                            {% for formation in formations|slice:":3" %}
+                                <div><i class="bi bi-mortarboard-fill" aria-hidden="true"></i><span><strong>{{ formation.theme }}</strong><small>Du {{ formation.date_debut|date:"d/m/Y" }} au {{ formation.date_fin|date:"d/m/Y" }}</small></span><em>{{ formation.get_etat_display }}</em></div>
+                            {% empty %}
+                                <p class="app-reader-profile__empty">Aucune formation enregistrée.</p>
+                            {% endfor %}
+                        </article>
+
+                        <article class="app-reader-profile__panel app-reader-profile__table-panel">
+                            <header><h2>Historique des cotisations</h2><button type="button" data-bs-toggle="pill" data-bs-target="#profil-cotisations">Voir tout <i class="bi bi-arrow-right"></i></button></header>
+                            <div class="table-responsive">
+                                <table>
+                                    <thead><tr><th>Période</th><th>Montant</th><th>Statut</th><th>Paiement</th></tr></thead>
+                                    <tbody>
+                                    {% for cotisation in cotisations|slice:":5" %}
+                                        <tr><td>{{ cotisation.periode|default:"—" }}</td><td>{{ cotisation.montant|floatformat:0 }} {{ cotisation.devise }}</td><td><span class="{% if cotisation.statut == 'PAYE' %}is-success{% elif cotisation.statut == 'PARTIEL' %}is-warning{% else %}is-danger{% endif %}">{{ cotisation.get_statut_display }}</span></td><td>{% if cotisation.date_paiement %}{{ cotisation.date_paiement|date:"d/m/Y" }}{% else %}—{% endif %}</td></tr>
+                                    {% empty %}
+                                        <tr><td colspan="4" class="app-reader-profile__empty">Aucune cotisation enregistrée.</td></tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </article>
+                    </div>
+
+                    <aside class="app-reader-profile__notice"><i class="bi bi-info-circle" aria-hidden="true"></i><span><strong>Note importante</strong><small>Les informations affichées sont celles enregistrées dans le système. Toute modification est réservée aux responsables autorisés.</small></span></aside>
+                </div>
+
+                <section class="tab-pane fade app-reader-profile__panel app-reader-profile__tab-panel" id="profil-messes" role="tabpanel" aria-labelledby="onglet-messes" tabindex="0">
+                    <header><div><h2>Messes prestées</h2><p>Historique complet des affectations liturgiques</p></div><span>{{ total_messes }} affectation{{ total_messes|pluralize }}</span></header>
+                    <div class="table-responsive">
+                        <table><thead><tr><th>Date</th><th>Messe</th><th>Lieu</th><th>Rôle</th><th>Statut</th></tr></thead><tbody>
+                        {% for affectation in affectations %}
+                            <tr><td>{{ affectation.messe.date_messe|date:"d/m/Y" }} <small>{{ affectation.messe.heure_debut|time:"H:i" }}</small></td><td><strong>{{ affectation.messe.nom }}</strong></td><td>{{ affectation.messe.lieu|default:"—" }}</td><td>{{ affectation.get_role_liturgique_display }}</td><td><span class="{% if affectation.confirme %}is-success{% else %}is-warning{% endif %}">{% if affectation.confirme %}Confirmé{% else %}En attente{% endif %}</span></td></tr>
+                        {% empty %}<tr><td colspan="5" class="app-reader-profile__empty">Aucune messe enregistrée.</td></tr>{% endfor %}
+                        </tbody></table>
+                    </div>
+                </section>
+
+                <section class="tab-pane fade app-reader-profile__panel app-reader-profile__tab-panel" id="profil-cotisations" role="tabpanel" aria-labelledby="onglet-cotisations" tabindex="0">
+                    <header><div><h2>Historique des cotisations</h2><p>Situation financière personnelle du lecteur</p></div><span>{{ total_cotisations }} opération{{ total_cotisations|pluralize }}</span></header>
+                    <div class="table-responsive">
+                        <table><thead><tr><th>Période</th><th>Prévu</th><th>Versé</th><th>Date</th><th>Statut</th><th>Reçu</th></tr></thead><tbody>
+                        {% for cotisation in cotisations %}
+                            <tr><td><strong>{{ cotisation.periode|default:"—" }}</strong></td><td>{{ cotisation.montant_prevu|floatformat:0 }} {{ cotisation.devise }}</td><td>{{ cotisation.montant|floatformat:0 }} {{ cotisation.devise }}</td><td>{% if cotisation.date_paiement %}{{ cotisation.date_paiement|date:"d/m/Y" }}{% else %}—{% endif %}</td><td><span class="{% if cotisation.statut == 'PAYE' %}is-success{% elif cotisation.statut == 'PARTIEL' %}is-warning{% else %}is-danger{% endif %}">{{ cotisation.get_statut_display }}</span></td><td>{{ cotisation.recu|default:"—" }}</td></tr>
+                        {% empty %}<tr><td colspan="6" class="app-reader-profile__empty">Aucune cotisation enregistrée.</td></tr>{% endfor %}
+                        </tbody></table>
+                    </div>
+                </section>
+
+                <section class="tab-pane fade app-reader-profile__tab-panel" id="profil-formations" role="tabpanel" aria-labelledby="onglet-formations" tabindex="0">
+                    <div class="app-reader-profile__two-columns">
+                        <article class="app-reader-profile__panel app-reader-profile__table-panel">
+                            <header><div><h2>Formations suivies</h2><p>Parcours pédagogique du lecteur</p></div></header>
+                            <div class="table-responsive"><table><thead><tr><th>Formation</th><th>Période</th><th>Formateur</th><th>État</th></tr></thead><tbody>
+                            {% for formation in formations %}
+                                <tr><td><strong>{{ formation.theme }}</strong><small>{{ formation.description|default:""|truncatechars:55 }}</small></td><td>{{ formation.date_debut|date:"d/m/Y" }}<small>au {{ formation.date_fin|date:"d/m/Y" }}</small></td><td>{{ formation.formateur.get_full_name|default:formation.formateur.username|default:"—" }}</td><td><span class="is-success">{{ formation.get_etat_display }}</span></td></tr>
+                            {% empty %}<tr><td colspan="4" class="app-reader-profile__empty">Aucune formation enregistrée.</td></tr>{% endfor %}
+                            </tbody></table></div>
+                        </article>
+                        <article class="app-reader-profile__panel app-reader-profile__table-panel">
+                            <header><div><h2>Évaluations et résultats</h2><p>Résultats pédagogiques enregistrés</p></div></header>
+                            <div class="table-responsive"><table><thead><tr><th>Date</th><th>Formation</th><th>Moyenne</th><th>Décision</th></tr></thead><tbody>
+                            {% for evaluation in evaluations %}
+                                <tr><td>{{ evaluation.date_evaluation|date:"d/m/Y" }}</td><td><strong>{{ evaluation.formation.theme }}</strong><small>{{ evaluation.observation|default:""|truncatechars:50 }}</small></td><td>{{ evaluation.moyenne|floatformat:2 }}/10</td><td><span class="is-success">{{ evaluation.get_decision_display }}</span></td></tr>
+                            {% empty %}<tr><td colspan="4" class="app-reader-profile__empty">Aucune évaluation enregistrée.</td></tr>{% endfor %}
+                            </tbody></table></div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="tab-pane fade app-reader-profile__tab-panel" id="profil-documents" role="tabpanel" aria-labelledby="onglet-documents" tabindex="0">
+                    <article class="app-reader-profile__panel">
+                        <header class="app-reader-profile__section-heading"><div><h2>Documents du dossier</h2><p>Pièces officielles associées au lecteur</p></div><span>{{ nombre_documents }} / 2 disponibles</span></header>
+                        <div class="app-reader-profile__documents">
+                            <article class="{% if lecteur.candidat.carte_bapteme %}is-available{% endif %}"><i class="bi bi-patch-check" aria-hidden="true"></i><span><strong>Carte de baptême</strong><small>{% if lecteur.candidat.carte_bapteme %}Document disponible{% else %}Document non déposé{% endif %}</small></span>{% if lecteur.candidat.carte_bapteme %}<a href="{{ lecteur.candidat.carte_bapteme.url }}" target="_blank" rel="noopener">Voir le document <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}</article>
+                            <article class="{% if lecteur.candidat.lettre_confirmation %}is-available{% endif %}"><i class="bi bi-file-earmark-check" aria-hidden="true"></i><span><strong>Lettre de confirmation</strong><small>{% if lecteur.candidat.lettre_confirmation %}Document disponible{% else %}Document non déposé{% endif %}</small></span>{% if lecteur.candidat.lettre_confirmation %}<a href="{{ lecteur.candidat.lettre_confirmation.url }}" target="_blank" rel="noopener">Voir le document <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}</article>
+                        </div>
+                    </article>
+                </section>
+
+                {% if peut_consulter_discipline %}
+                <section class="tab-pane fade app-reader-profile__panel app-reader-profile__tab-panel" id="profil-discipline" role="tabpanel" aria-labelledby="onglet-discipline" tabindex="0">
+                    <header><div><h2>Historique disciplinaire</h2><p>Décisions, motifs et traçabilité des mesures concernant ce lecteur</p></div><span>{{ total_sanctions }} décision{{ total_sanctions|pluralize }}</span></header>
+                    <div class="app-reader-profile__discipline-summary">
+                        <div><i class="bi bi-shield-check" aria-hidden="true"></i><span><strong>{{ total_sanctions }}</strong><small>Dossiers enregistrés</small></span></div>
+                        <div class="{% if sanctions_actives %}is-alert{% endif %}"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i><span><strong>{{ sanctions_actives }}</strong><small>Sanctions actives</small></span></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table><thead><tr><th>Date</th><th>Décision</th><th>Cause</th><th>Règlement</th><th>Statut</th><th>Dossier</th></tr></thead><tbody>
+                        {% for sanction in sanctions %}
+                            <tr><td>{{ sanction.date_decision|date:"d/m/Y" }}</td><td><strong>{{ sanction.get_type_sanction_display }}</strong><small>{% if sanction.date_fin %}Jusqu’au {{ sanction.date_fin|date:"d/m/Y" }}{% else %}Effet le {{ sanction.date_debut|date:"d/m/Y" }}{% endif %}</small></td><td>{{ sanction.motif }}<small>{{ sanction.faits|truncatechars:80 }}</small></td><td>{{ sanction.reglement }}{% if sanction.article_reference %}<small>{{ sanction.article_reference }}</small>{% endif %}</td><td><span class="{% if sanction.statut == 'ACTIVE' %}is-danger{% elif sanction.statut == 'EN_ATTENTE' %}is-warning{% else %}is-success{% endif %}">{{ sanction.get_statut_display }}</span></td><td><a class="btn btn-sm btn-outline-primary" href="{% url 'detail_sanction' sanction.pk %}">Consulter</a></td></tr>
+                        {% empty %}<tr><td colspan="6" class="app-reader-profile__empty">Aucun dossier disciplinaire enregistré pour ce lecteur.</td></tr>{% endfor %}
+                        </tbody></table>
+                    </div>
+                </section>
+                {% endif %}
+
+                <section class="tab-pane fade app-reader-profile__tab-panel" id="profil-notes" role="tabpanel" aria-labelledby="onglet-notes" tabindex="0">
+                    <div class="app-reader-profile__two-columns">
+                        <article class="app-reader-profile__panel">
+                            <h2>Notes &amp; remarques</h2>
+                            <div class="app-reader-profile__note-box"><i class="bi bi-chat-left-text" aria-hidden="true"></i><p>{{ lecteur.remarque|default:"Aucune remarque administrative n’a été enregistrée pour ce lecteur." }}</p></div>
+                            <h2 class="app-reader-profile__subheading">Présences aux réunions</h2>
+                            <div class="app-reader-profile__presence-summary"><span><strong>{{ total_presents }}</strong>Présences</span><span><strong>{{ total_absents }}</strong>Absences</span><span><strong>{{ total_excuses }}</strong>Excusé{{ total_excuses|pluralize }}</span></div>
+                        </article>
+                        <article class="app-reader-profile__panel">
+                            <header class="app-reader-profile__section-heading"><div><h2>Historique chronologique complet</h2><p>Tous les événements du parcours</p></div><span>{{ historique|length }}</span></header>
+                            <div class="app-reader-profile__timeline">
+                            {% for evenement in historique %}
+                                <div><i class="bi {{ evenement.icone }}" aria-hidden="true"></i><span><small>{{ evenement.date|date:"d/m/Y" }} · {{ evenement.type }}</small><strong>{{ evenement.titre }}</strong><p>{{ evenement.detail }}</p></span></div>
+                            {% empty %}<p class="app-reader-profile__empty">Aucun événement disponible.</p>{% endfor %}
+                            </div>
+                        </article>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
 {% endblock %}

@@ -1,14 +1,17 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Inscription Lecteur{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/auth-workflows.css' %}?v=20260807-2">{% endblock %}
 
 {% block content %}
 <main class="login-page reader-registration-page">
     <section class="reader-registration" aria-labelledby="inscription-lecteur-title">
         <aside class="reader-registration__aside">
             <a class="reader-registration__brand" href="{% url 'login' %}">
-                <span aria-hidden="true"><i class="bi bi-book"></i></span>
-                <strong>GESTION DES<br>LECTEURS</strong>
+                <span><img class="app-official-logo" src="{% static 'images/logo-cathedrale.jpeg' %}" alt="Logo de la Cathédrale Notre-Dame du Congo"></span>
+                <strong>GESTION ET RECRUTEMENTS<br>DES LECTEURS</strong>
                 <small>Cathédrale Notre-Dame<br>du Congo</small>
             </a>
 
@@ -37,18 +40,19 @@
                 <a class="btn btn-light reader-registration__back" href="{% url 'login' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i><span>Connexion</span></a>
             </header>
 
-            <div class="reader-registration__progress" aria-label="Progression du formulaire">
-                <span class="reader-registration__progress-item reader-registration__progress-item--active"><i class="bi bi-1-circle-fill" aria-hidden="true"></i> Informations</span>
+            <div class="reader-registration__progress" aria-label="Progression du formulaire" data-wizard-progress>
+                <button id="reader-progress-1" class="reader-registration__progress-item reader-registration__progress-item--active" type="button" data-wizard-step="0" aria-controls="reader-step-1" aria-current="step"><span>1</span> Informations</button>
                 <span class="reader-registration__progress-line" aria-hidden="true"></span>
-                <span class="reader-registration__progress-item"><i class="bi bi-2-circle" aria-hidden="true"></i> Documents</span>
+                <button id="reader-progress-2" class="reader-registration__progress-item" type="button" data-wizard-step="1" aria-controls="reader-step-2"><span>2</span> Documents</button>
                 <span class="reader-registration__progress-line" aria-hidden="true"></span>
-                <span class="reader-registration__progress-item"><i class="bi bi-3-circle" aria-hidden="true"></i> Compte</span>
+                <button id="reader-progress-3" class="reader-registration__progress-item" type="button" data-wizard-step="2" aria-controls="reader-step-3"><span>3</span> Compte</button>
             </div>
 
-            <form method="post" enctype="multipart/form-data" novalidate>
+            <form method="post" enctype="multipart/form-data" novalidate data-registration-wizard>
                 {% csrf_token %}
                 {{ form.non_field_errors }}
 
+                <div id="reader-step-1" class="registration-wizard__panel" data-wizard-panel="0" data-wizard-name="Informations" role="group" aria-labelledby="reader-progress-1">
                 <section class="reader-registration__section" aria-labelledby="identite-title">
                     <div class="reader-registration__section-head"><span><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><h2 id="identite-title">Identité et contact</h2><p>Ces informations identifient votre fiche lecteur.</p></div></div>
                     <div class="row g-3">
@@ -56,7 +60,7 @@
                         <div class="col-md-4">{{ form.post_nom.label_tag }}{{ form.post_nom }}{{ form.post_nom.errors }}</div>
                         <div class="col-md-4">{{ form.first_name.label_tag }}{{ form.first_name }}{{ form.first_name.errors }}</div>
                         <div class="col-md-7">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
-                        <div class="col-md-5"><label class="form-label" for="id_photo">Photo de profil</label><div class="reader-registration__photo-picker"><img id="photo-preview" src="" alt="Aperçu de la photo sélectionnée" hidden><span id="photo-placeholder"><i class="bi bi-camera" aria-hidden="true"></i> Choisir une photo</span>{{ form.photo }}</div>{{ form.photo.errors }}<small class="reader-registration__help">Photo de profil du compte lecteur.</small></div>
+                        <div class="col-md-5"><label class="form-label" for="id_photo">Photo de profil <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden"> (obligatoire)</span></label><div class="reader-registration__photo-picker"><img id="photo-preview" src="" alt="Aperçu de la photo sélectionnée" hidden><span id="photo-placeholder"><i class="bi bi-camera" aria-hidden="true"></i> Choisir une photo</span>{{ form.photo }}</div>{{ form.photo.errors }}<small class="reader-registration__help"><strong>Obligatoire.</strong> Cette photo identifiera votre compte lecteur.</small></div>
                     </div>
                 </section>
 
@@ -68,10 +72,13 @@
                         <div class="col-md-4">{{ form.lieu_naissance.label_tag }}{{ form.lieu_naissance }}{{ form.lieu_naissance.errors }}</div>
                         <div class="col-md-6">{{ form.profession.label_tag }}{{ form.profession }}{{ form.profession.errors }}</div>
                         <div class="col-md-6">{{ form.telephone.label_tag }}{{ form.telephone }}{{ form.telephone.errors }}</div>
-                        <div class="col-12">{{ form.adresse.label_tag }}{{ form.adresse }}{{ form.adresse.errors }}</div>
+                        <div class="col-md-6">{{ form.adresse.label_tag }}{{ form.adresse }}{{ form.adresse.errors }}</div>
+                        <div class="col-md-6">{{ form.commune.label_tag }}{{ form.commune }}{{ form.commune.errors }}</div>
                     </div>
                 </section>
+                </div>
 
+                <div id="reader-step-2" class="registration-wizard__panel" data-wizard-panel="1" data-wizard-name="Documents" role="group" aria-labelledby="reader-progress-2">
                 <section class="reader-registration__section" aria-labelledby="bapteme-title">
                     <div class="reader-registration__section-head"><span><i class="bi bi-journal-bookmark" aria-hidden="true"></i></span><div><h2 id="bapteme-title">Baptême et documents</h2><p>Les documents sont facultatifs, mais facilitent le traitement de votre fiche.</p></div></div>
                     <div class="row g-3">
@@ -79,7 +86,9 @@
                         <div class="col-md-6">{{ form.carte_bapteme.label_tag }}{{ form.carte_bapteme }}{{ form.carte_bapteme.errors }}</div>
                     </div>
                 </section>
+                </div>
 
+                <div id="reader-step-3" class="registration-wizard__panel" data-wizard-panel="2" data-wizard-name="Compte" role="group" aria-labelledby="reader-progress-3">
                 <section class="reader-registration__section reader-registration__section--access" aria-labelledby="acces-title">
                     <div class="reader-registration__section-head"><span><i class="bi bi-shield-lock" aria-hidden="true"></i></span><div><h2 id="acces-title">Identifiants de connexion</h2><p>Conservez-les précieusement : ils vous donnent accès à votre espace personnel.</p></div></div>
                     <div class="row g-3">
@@ -93,42 +102,17 @@
                     <p><i class="bi bi-shield-check" aria-hidden="true"></i> Vos informations sont utilisées uniquement pour la gestion des lecteurs.</p>
                     <button type="submit" class="btn btn-primary"><span>Créer mon compte lecteur</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
                 </div>
+                </div>
+
+                <nav class="registration-wizard__actions" aria-label="Navigation entre les étapes">
+                    <button class="btn btn-light" type="button" data-wizard-previous><i class="bi bi-arrow-left" aria-hidden="true"></i> Précédent</button>
+                    <p aria-live="polite"><strong>Étape <span data-wizard-current>1</span> sur 3</strong><small data-wizard-current-name>Informations</small></p>
+                    <button class="btn btn-primary" type="button" data-wizard-next>Continuer <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                </nav>
             </form>
         </div>
     </section>
 </main>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const photoInput = document.getElementById("id_photo");
-        const photoPreview = document.getElementById("photo-preview");
-        const photoPlaceholder = document.getElementById("photo-placeholder");
-
-        if (photoInput && photoPreview && photoPlaceholder) {
-            photoInput.addEventListener("change", function () {
-                const file = photoInput.files && photoInput.files[0];
-                if (!file) {
-                    photoPreview.hidden = true;
-                    photoPreview.removeAttribute("src");
-                    photoPlaceholder.hidden = false;
-                    return;
-                }
-                photoPreview.src = URL.createObjectURL(file);
-                photoPreview.hidden = false;
-                photoPlaceholder.hidden = true;
-            });
-        }
-
-        document.querySelectorAll("[data-password-toggle]").forEach(function (button) {
-            button.addEventListener("click", function () {
-                const input = document.getElementById(button.dataset.passwordToggle);
-                const icon = button.querySelector("i");
-                if (!input || !icon) return;
-                const isPassword = input.type === "password";
-                input.type = isPassword ? "text" : "password";
-                icon.className = isPassword ? "bi bi-eye-slash" : "bi bi-eye";
-                button.setAttribute("aria-label", isPassword ? "Masquer le mot de passe" : "Afficher le mot de passe");
-            });
-        });
-    });
-</script>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/registration-wizard.js' %}?v=20260807-1" defer></script>{% endblock %}

@@ -4,8 +4,8 @@ from django.db.models import Q
 
 from .models import Evaluation
 from .forms import EvaluationForm
-from notifications.services import envoyer_admission
-from comptes.permissions import acces_requis
+from notifications.services import envoyer_evaluation_favorable
+from comptes.permissions import acces_requis, possede_role_ou_fonction
 from comptes.models import Role
 
 
@@ -13,8 +13,7 @@ def _est_formateur(utilisateur):
     return (
         not utilisateur.is_staff
         and not utilisateur.is_superuser
-        and getattr(utilisateur, "role", None) is not None
-        and utilisateur.role.nom_role == Role.Nom.FORMATEUR
+        and possede_role_ou_fonction(utilisateur, Role.Nom.FORMATEUR)
     )
 
 
@@ -64,7 +63,7 @@ def ajouter_evaluation(request):
             evaluation.moyenne = form.moyenne_calculee()
             evaluation.save()
             if evaluation.decision == "ADMIS":
-                envoyer_admission(evaluation.candidat)
+                envoyer_evaluation_favorable(evaluation.candidat)
             return redirect("liste_evaluations")
     else:
         form = EvaluationForm(utilisateur=utilisateur_formateur)

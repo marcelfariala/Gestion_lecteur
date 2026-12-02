@@ -25,6 +25,8 @@
                         <div class="app-contribution-form__section-heading"><span aria-hidden="true"><i class="bi bi-receipt"></i></span><div><h2 class="app-candidate-form__section-title">Informations du paiement</h2><p>Enregistrez le paiement dans la devise indiquée avec ses éléments justificatifs.</p></div></div>
                         <div class="row g-3">
                             <div class="col-md-6 app-candidate-form__field">{{ form.lecteur.label_tag }}{{ form.lecteur }}{{ form.lecteur.errors }}</div>
+                            <div class="col-md-3 app-candidate-form__field">{{ form.type_cotisation.label_tag }}{{ form.type_cotisation }}{{ form.type_cotisation.errors }}</div>
+                            <div class="col-md-3 app-candidate-form__field">{{ form.precision_type.label_tag }}{{ form.precision_type }}{{ form.precision_type.errors }}</div>
                             <div class="col-md-3 app-candidate-form__field">{{ form.mois.label_tag }}{{ form.mois }}{{ form.mois.errors }}</div>
                             <div class="col-md-3 app-candidate-form__field">{{ form.annee.label_tag }}{{ form.annee }}{{ form.annee.errors }}</div>
                             <div class="col-md-4 app-candidate-form__field">{{ form.devise.label_tag }}{{ form.devise }}{{ form.devise.errors }}</div>
@@ -32,7 +34,10 @@
                             <div class="col-md-4 app-candidate-form__field">{{ form.montant.label_tag }}{{ form.montant }}{{ form.montant.errors }}</div>
                             <div class="col-md-4 app-candidate-form__field">{{ form.date_paiement.label_tag }}{{ form.date_paiement }}{{ form.date_paiement.errors }}</div>
                             <div class="col-md-4 app-candidate-form__field">{{ form.mode_paiement.label_tag }}{{ form.mode_paiement }}{{ form.mode_paiement.errors }}</div>
-                            <div class="col-md-6 app-candidate-form__field">{{ form.recu.label_tag }}{{ form.recu }}{{ form.recu.errors }}</div>
+                            <div class="col-md-6 app-candidate-form__field">
+                                <label>Numéro de reçu</label>
+                                <div class="form-control bg-light">Généré automatiquement à l’enregistrement</div>
+                            </div>
                             <div class="col-12 app-candidate-form__field">{{ form.observation.label_tag }}{{ form.observation }}{{ form.observation.errors }}</div>
                         </div>
                     </section>

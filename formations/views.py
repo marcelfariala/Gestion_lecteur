@@ -5,7 +5,7 @@ from django.db.models import Q
 
 from .models import Formation
 from .forms import FormationForm
-from comptes.permissions import acces_requis
+from comptes.permissions import acces_requis, possede_role_ou_fonction
 from comptes.models import Role
 from candidats.models import Candidat
 
@@ -14,8 +14,7 @@ def _est_formateur(utilisateur):
     return (
         not utilisateur.is_staff
         and not utilisateur.is_superuser
-        and getattr(utilisateur, "role", None) is not None
-        and utilisateur.role.nom_role == Role.Nom.FORMATEUR
+        and possede_role_ou_fonction(utilisateur, Role.Nom.FORMATEUR)
     )
 
 
@@ -105,7 +104,7 @@ def candidats_en_formation(request):
 def candidats_liberes(request):
     """Liste les candidats libérés en attente de confirmation du Président."""
     candidats = Candidat.objects.filter(
-        statut="ADMIS",
+        statut="LIBERE",
         lecteur__isnull=True,
     ).order_by("nom", "post_nom", "prenom")
     return render(
@@ -127,11 +126,12 @@ def liberer_apres_formation(request, candidat_id):
         return redirect("candidats_en_formation")
 
     if request.method == "POST":
-        candidat.statut = "ADMIS"
+        candidat.statut = "LIBERE"
         candidat.save(update_fields=["statut"])
         messages.success(
             request,
-            "La formation est terminée. Le candidat est admis et prêt à être ajouté comme lecteur par le Président ou l’administrateur.",
+            "La formation est terminée. Le candidat est libéré et attend "
+            "la validation finale du Président ou de l’administrateur.",
         )
         return redirect("candidats_en_formation")
 

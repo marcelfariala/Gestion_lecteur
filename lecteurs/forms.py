@@ -3,6 +3,11 @@ from django.db import transaction
 from django.db.models import Q
 
 from candidats.models import Candidat
+from candidats.verification_bapteme import (
+    carte_bapteme_deja_utilisee,
+    calculer_empreinte_fichier,
+    numero_bapteme_deja_utilise,
+)
 from comptes.models import Utilisateur
 
 from .models import Lecteur
@@ -39,13 +44,13 @@ class LecteurForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         candidats = Candidat.objects.filter(
             lecteur__isnull=True,
-            statut="ADMIS",
+            statut="LIBERE",
         )
         if self.instance.pk:
             candidats = Candidat.objects.filter(
                 Q(pk=self.instance.candidat_id) | Q(
                     lecteur__isnull=True,
-                    statut="ADMIS",
+                    statut="LIBERE",
                 )
             )
         self.fields["candidat"].queryset = candidats.order_by(
@@ -145,6 +150,7 @@ class CreerLecteurDepuisCompteForm(forms.Form):
     lieu_naissance = forms.CharField(label="Lieu de naissance", max_length=100)
     profession = forms.CharField(label="Profession", max_length=100)
     adresse = forms.CharField(label="Adresse", max_length=150)
+    commune = forms.CharField(label="Commune", max_length=100)
     telephone = forms.CharField(label="Téléphone", max_length=20)
     numero_bapteme = forms.CharField(label="Numéro de baptême", max_length=50)
     carte_bapteme = forms.FileField(label="Carte de baptême", required=False)
@@ -198,6 +204,25 @@ class CreerLecteurDepuisCompteForm(forms.Form):
             raise forms.ValidationError(
                 "Une fiche Lecteur avec cette identité existe déjà. Utilisez l’association de compte."
             )
+
+        numero_bapteme = cleaned_data.get("numero_bapteme")
+        if (
+            numero_bapteme
+            and numero_bapteme_deja_utilise(numero_bapteme)
+        ):
+            self.add_error(
+                "numero_bapteme",
+                "Ce numéro de baptême est déjà associé à une autre personne.",
+            )
+
+        carte_bapteme = cleaned_data.get("carte_bapteme")
+        if carte_bapteme:
+            empreinte = calculer_empreinte_fichier(carte_bapteme)
+            if carte_bapteme_deja_utilisee(empreinte):
+                self.add_error(
+                    "carte_bapteme",
+                    "Cette carte de baptême est déjà utilisée dans un autre dossier.",
+                )
         return cleaned_data
 
     def save(self, responsable):
@@ -226,6 +251,7 @@ class CreerLecteurDepuisCompteForm(forms.Form):
                 lieu_naissance=self.cleaned_data["lieu_naissance"].strip(),
                 profession=self.cleaned_data["profession"].strip(),
                 adresse=utilisateur.adresse,
+                commune=self.cleaned_data["commune"].strip(),
                 telephone=utilisateur.telephone,
                 email=utilisateur.email,
                 numero_bapteme=self.cleaned_data["numero_bapteme"].strip(),

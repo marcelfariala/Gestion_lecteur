@@ -10,7 +10,7 @@
             <h1 class="h2 mb-1">Mes cotisations</h1>
             <p class="mb-0">Historique personnel en consultation uniquement.</p>
         </div>
-        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Tableau de bord</a>
+        <a class="btn btn-outline-primary" href="{% url 'dashboard' %}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Accueil</a>
     </header>
 
     {% if not lecteur %}
@@ -21,10 +21,10 @@
         <div class="card-header"><div><h2 class="h5 mb-0">Paiements enregistrés</h2><p>Les paiements saisis par la trésorerie apparaissent ici.</p></div><span><i class="bi bi-receipt" aria-hidden="true"></i> {{ cotisations|length }} ligne{{ cotisations|length|pluralize }}</span></div>
         <div class="table-responsive">
             <table class="table align-middle mb-0 app-my-contributions__table">
-                <thead><tr><th>Période</th><th>Montant prévu</th><th>Montant payé</th><th>Reste</th><th>Devise</th><th>Statut</th><th>Date de paiement</th></tr></thead>
+                <thead><tr><th>Période</th><th>Type</th><th>Montant prévu</th><th>Montant payé</th><th>Reste</th><th>Devise</th><th>Statut</th><th>Date de paiement</th><th>Reçu</th></tr></thead>
                 <tbody>{% for cotisation in cotisations %}
-                    <tr><td class="app-my-contributions__period"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ cotisation.periode|default:"—" }}</td><td>{% if cotisation.montant_prevu is not None %}{{ cotisation.montant_prevu|floatformat:2 }}{% else %}—{% endif %}</td><td class="app-my-contributions__paid">{{ cotisation.montant|floatformat:2 }}</td><td class="app-my-contributions__remaining">{% if cotisation.reste_a_payer is not None %}{{ cotisation.reste_a_payer|floatformat:2 }}{% else %}—{% endif %}</td><td><span class="app-my-contributions__currency">{{ cotisation.devise|default:"—" }}</span></td><td><span class="app-my-contributions__status {% if cotisation.statut == 'PAYE' %}app-my-contributions__status--paid{% elif cotisation.statut == 'PARTIEL' %}app-my-contributions__status--partial{% else %}app-my-contributions__status--late{% endif %}">{{ cotisation.get_statut_display }}</span></td><td class="app-my-contributions__date">{{ cotisation.date_paiement|date:"d/m/Y" }}</td></tr>
-                {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Aucune cotisation enregistrée.</td></tr>{% endfor %}</tbody>
+                    <tr><td class="app-my-contributions__period"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ cotisation.periode|default:"—" }}</td><td>{{ cotisation.libelle_type_cotisation }}</td><td>{% if cotisation.montant_prevu is not None %}{{ cotisation.montant_prevu|floatformat:2 }}{% else %}—{% endif %}</td><td class="app-my-contributions__paid">{{ cotisation.montant|floatformat:2 }}</td><td class="app-my-contributions__remaining">{% if cotisation.reste_a_payer is not None %}{{ cotisation.reste_a_payer|floatformat:2 }}{% else %}—{% endif %}</td><td><span class="app-my-contributions__currency">{{ cotisation.devise|default:"—" }}</span></td><td><span class="app-my-contributions__status {% if cotisation.statut == 'PAYE' %}app-my-contributions__status--paid{% elif cotisation.statut == 'PARTIEL' %}app-my-contributions__status--partial{% else %}app-my-contributions__status--late{% endif %}">{{ cotisation.get_statut_display }}</span></td><td class="app-my-contributions__date">{{ cotisation.date_paiement|date:"d/m/Y" }}</td><td><strong>{{ cotisation.recu }}</strong><a class="btn btn-sm btn-outline-primary ms-2" href="{% url 'telecharger_recu_cotisation' cotisation.pk %}"><i class="bi bi-download me-1" aria-hidden="true"></i>Télécharger</a></td></tr>
+                {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">Aucune cotisation enregistrée.</td></tr>{% endfor %}</tbody>
             </table>
         </div>
     </section>
